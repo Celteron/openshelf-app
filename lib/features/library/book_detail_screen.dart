@@ -23,6 +23,7 @@ import 'package:openreads/features/library/add_book_screen.dart';
 import 'package:openreads/features/library/cover_search_screen.dart';
 import 'package:openreads/features/library/similar_books_screen.dart';
 import 'package:openreads/features/library/split_volumes_screen.dart';
+import 'package:openreads/features/library/widgets/folding_text.dart';
 import 'package:openreads/features/library/widgets/rating_display.dart';
 import 'package:openreads/features/settings/settings_cubit.dart';
 import 'package:openreads/features/notes/notes_screen.dart';
@@ -413,7 +414,10 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
-            Text(book.description!, key: const ValueKey('book-description')),
+            FoldingText(
+              book.description!,
+              key: const ValueKey('book-description'),
+            ),
           ],
           if (_volumes.isNotEmpty) ...[
             const SizedBox(height: 24),

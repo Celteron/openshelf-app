@@ -427,6 +427,30 @@ void main() {
       expect(find.text('Geändert'), findsOneWidget);
     });
 
+    testWidgets('folds a long description and unfolds it (FR-07-06)', (
+      tester,
+    ) async {
+      final long = List.filled(80, 'Ein langer Klappentext.').join(' ');
+      await pumpDetail(tester, book: sampleBook(description: long));
+
+      final more = find.text('Mehr anzeigen');
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      final folded = tester.getSize(find.text(long)).height;
+
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(find.text(long)).height, greaterThan(folded));
+      expect(find.text('Weniger anzeigen'), findsOneWidget);
+    });
+
+    testWidgets('a short description has nothing to unfold', (tester) async {
+      await pumpDetail(tester, book: sampleBook(description: 'Ein Roman.'));
+
+      expect(find.text('Mehr anzeigen'), findsNothing);
+    });
+
     testWidgets('no description section for a book without one', (
       tester,
     ) async {
