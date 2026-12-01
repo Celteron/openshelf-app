@@ -169,6 +169,7 @@ void main() {
     bool withPicker = true,
     MetadataAggregatorService aggregator = const MetadataAggregatorService([]),
     bool searchOnline = false,
+    BookStatus? listStatus,
   }) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1.0;
@@ -214,7 +215,7 @@ void main() {
                       child: const Text('launch'),
                     ),
                   )
-                : AddBookScreen(book: book),
+                : AddBookScreen(book: book, listStatus: listStatus),
           ),
         ),
       ),
@@ -243,6 +244,22 @@ void main() {
             .value,
         BookFormat.hardcover,
       );
+      expect(
+        tester
+            .widget<DropdownButton<BookStatus>>(
+              find.byType(DropdownButton<BookStatus>),
+            )
+            .value,
+        BookStatus.wishlist,
+      );
+    });
+
+    testWidgets('the status of the open list wins over the setting', (
+      tester,
+    ) async {
+      settings.values['defaultStatus'] = 'unread';
+      await pump(tester, listStatus: BookStatus.wishlist);
+
       expect(
         tester
             .widget<DropdownButton<BookStatus>>(

@@ -11,6 +11,7 @@ import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/book_draft.dart';
 import 'package:openreads/domain/models/book_metadata.dart';
 import 'package:openreads/domain/models/enums.dart';
+import 'package:openreads/domain/models/new_book_status.dart';
 import 'package:openreads/domain/models/reading_stats.dart';
 import 'package:openreads/domain/repositories/location_repository.dart';
 import 'package:openreads/domain/repositories/reading_repository.dart';
@@ -34,7 +35,15 @@ import 'package:openreads/l10n/app_localizations.dart';
 class AddBookScreen extends StatefulWidget {
   final Book? book;
   final bool searchOnline;
-  const AddBookScreen({super.key, this.book, this.searchOnline = false});
+
+  /// The status filter of the library the book is added from (FR-08-03).
+  final BookStatus? listStatus;
+  const AddBookScreen({
+    super.key,
+    this.book,
+    this.searchOnline = false,
+    this.listStatus,
+  });
 
   @override
   State<AddBookScreen> createState() => _AddBookScreenState();
@@ -99,10 +108,11 @@ class _AddBookScreenState extends State<AddBookScreen> {
     } else {
       // New book: start from the defaults chosen in the settings.
       final defaults = _settings;
-      if (defaults != null) {
-        _format = defaults.defaultFormat;
-        _status = defaults.defaultStatus;
-      }
+      if (defaults != null) _format = defaults.defaultFormat;
+      _status = newBookStatus(
+        listFilter: widget.listStatus,
+        fallback: defaults?.defaultStatus ?? _status,
+      );
     }
     _reading = _readingRepository;
     if (widget.book case final book?) _loadReadingDates(book.id);

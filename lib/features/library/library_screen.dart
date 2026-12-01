@@ -294,10 +294,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
       case _AddChoice.scan:
         widget.onScan?.call();
       case _AddChoice.search || _AddChoice.manual:
+        final state = context.read<LibraryCubit>().state;
         await Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) =>
-                AddBookScreen(searchOnline: choice == _AddChoice.search),
+            builder: (_) => AddBookScreen(
+              searchOnline: choice == _AddChoice.search,
+              listStatus: state is LibraryLoaded ? state.statusFilter : null,
+            ),
           ),
         );
     }
