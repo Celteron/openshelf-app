@@ -14,6 +14,8 @@ import 'package:openreads/features/library/library_cubit.dart';
 import 'package:openreads/features/library/widgets/book_grid_tile.dart';
 import 'package:openreads/features/library/widgets/book_list_tile.dart';
 import 'package:openreads/features/settings/settings_cubit.dart';
+import 'package:openreads/domain/repositories/location_repository.dart';
+import 'package:openreads/features/library/add_book_screen.dart';
 import 'package:openreads/features/library/library_screen.dart';
 import 'package:openreads/features/statistics/statistics_books_screen.dart';
 import 'package:openreads/features/tags/tags_cubit.dart';
@@ -154,20 +156,24 @@ Future<FakeBookRepository> pumpLibrary(
     1: {1},
   });
   await tester.pumpWidget(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (_) => LibraryCubit(books, tagRepository: tags)),
-        BlocProvider(create: (_) => TagsCubit(tags)..load()),
-        BlocProvider(
-          create: (_) =>
-              SettingsCubit(settings ?? FakeSettingsRepository())..load(),
+    // The add screen, opened from the "+" sheet, lists the locations.
+    RepositoryProvider<LocationRepository>.value(
+      value: _NoLocations(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => LibraryCubit(books, tagRepository: tags)),
+          BlocProvider(create: (_) => TagsCubit(tags)..load()),
+          BlocProvider(
+            create: (_) =>
+                SettingsCubit(settings ?? FakeSettingsRepository())..load(),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('de'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LibraryScreen(onScan: onScan),
         ),
-      ],
-      child: MaterialApp(
-        locale: const Locale('de'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: LibraryScreen(onScan: onScan),
       ),
     ),
   );
@@ -296,6 +302,26 @@ void main() {
 
     expect(find.text('Wunsch'), findsOneWidget);
     expect(find.text('Alpha'), findsNothing);
+  });
+
+  testWidgets('adding from a status list hands that status on (FR-08-03)', (
+    tester,
+  ) async {
+    await pumpLibrary(tester);
+    final wishlistChip = find.widgetWithText(FilterChip, 'Wunschliste');
+    await tester.ensureVisible(wishlistChip);
+    await tester.tap(wishlistChip);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-manual')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<AddBookScreen>(find.byType(AddBookScreen)).listStatus,
+      BookStatus.wishlist,
+    );
   });
 
   testWidgets('wishlist books can be moved into the library', (tester) async {
@@ -801,4 +827,12 @@ void main() {
       expect(find.byKey(const ValueKey('add-manual')), findsOneWidget);
     });
   });
+}
+
+class _NoLocations implements LocationRepository {
+  @override
+  Future<List<Location>> getLocations() async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
