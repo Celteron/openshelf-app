@@ -1,0 +1,14 @@
+Barcode recognition of the ISBN scanner (Spec 007, ADR-0008)
+
+OpenShelf bundles these components through the flutter_zxing package:
+
+- zxing-cpp   https://github.com/zxing-cpp/zxing-cpp
+  Licensed under the Apache License, Version 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0).
+- stb_image   https://github.com/nothings/stb
+  Licensed under the MIT License or as public domain (Unlicense), at your
+  choice.
+- libzint and libzueci (BSD 3-Clause), see their own entries.
+
+Unless required by applicable law or agreed to in writing, the software is
+distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.

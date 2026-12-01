@@ -878,18 +878,6 @@ abstract class AppLocalizations {
   /// **'GPL-2.0'**
   String get licenseText;
 
-  /// No description provided for @openSourceCreditsLabel.
-  ///
-  /// In de, this message translates to:
-  /// **'Open-Source-Danksagungen'**
-  String get openSourceCreditsLabel;
-
-  /// No description provided for @creditsText.
-  ///
-  /// In de, this message translates to:
-  /// **'Flutter, Drift, BLoC'**
-  String get creditsText;
-
   /// No description provided for @delete.
   ///
   /// In de, this message translates to:

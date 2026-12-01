@@ -134,13 +134,23 @@ void main() {
     return settings;
   }
 
-  testWidgets('shows the licence as GPL-2.0 and the credits', (tester) async {
+  testWidgets('shows the licence as GPL-2.0 and the source', (tester) async {
     await pump(tester);
     await tester.scrollUntilVisible(find.text('GPL-2.0'), 300);
     expect(find.text('GPL-2.0'), findsOneWidget);
-    expect(find.text('Flutter, Drift, BLoC'), findsOneWidget);
     expect(find.text('Quellcode'), findsOneWidget);
     expect(find.text('Fehler melden'), findsOneWidget);
+  });
+
+  testWidgets('opens the open-source licences (FR-07-05)', (tester) async {
+    await pump(tester);
+    final entry = find.byKey(const ValueKey('open-licenses'));
+    await tester.scrollUntilVisible(entry, 300);
+
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LicensePage), findsOneWidget);
   });
 
   group('appearance', () {
