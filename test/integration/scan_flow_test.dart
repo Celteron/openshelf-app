@@ -64,6 +64,14 @@ void main() {
     await db.close();
   });
 
+  test('a product EAN-13 that is no ISBN is ignored (FR-07-04)', () async {
+    cubit.start();
+    // Valid EAN-13 check digit, but a grocery code, not 978/979.
+    await cubit.onScanned('4006381333931');
+
+    expect((cubit.state as ScannerActive).staged, isEmpty);
+  });
+
   test('a failed save keeps the staged books and can be retried', () async {
     cubit.start();
     await cubit.onScanned('978-3-86680-192-9');

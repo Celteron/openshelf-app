@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:flutter_zxing/scanner.dart'
+    show BarcodeFormat, BarcodeScanner, ScanWindow, ScannerController;
 import 'package:openreads/core/helpers/maybe_read.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/book_metadata.dart';
@@ -25,7 +26,7 @@ class ScannerScreen extends StatefulWidget {
 }
 
 class _ScannerScreenState extends State<ScannerScreen> {
-  MobileScannerController? _controller;
+  ScannerController? _controller;
 
   /// Kept for dispose(): looking up the cubit through a deactivated context
   /// is unsafe.
@@ -40,9 +41,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
   void initState() {
     super.initState();
     if (_supportsCamera) {
-      _controller = MobileScannerController(
-        formats: const [BarcodeFormat.ean13],
-        detectionSpeed: DetectionSpeed.noDuplicates,
+      // zxing-cpp, no ML Kit (ADR-0008). `distinct` reports a code once
+      // while it stays in view.
+      // A wide, flat window fits a 1D barcode (the package's advice);
+      // ML Kit read the whole frame.
+      _controller = ScannerController(
+        formats: {BarcodeFormat.ean13},
+        scanWindow: const ScanWindow.centered(width: 0.9, aspectRatio: 3),
       );
     }
     _cubit = context.read<ScannerCubit>()..start(defaults: _defaults());
@@ -96,14 +101,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        MobileScanner(
+                        BarcodeScanner(
                           controller: _controller!,
                           onDetect: (capture) {
                             for (final barcode in capture.barcodes) {
-                              final raw = barcode.rawValue;
-                              if (raw != null) {
-                                context.read<ScannerCubit>().onScanned(raw);
-                              }
+                              context.read<ScannerCubit>().onScanned(
+                                barcode.text,
+                              );
                             }
                           },
                         ),
