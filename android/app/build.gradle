@@ -51,6 +51,7 @@ android {
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
+        manifestPlaceholders += [appLabel: "OpenShelf"]
     }
 
        signingConfigs {
@@ -67,6 +68,16 @@ android {
             // Without a local key.properties (e.g. private sideload builds) the
             // release build falls back to the debug key instead of failing.
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+        // Debug and profile builds install next to the real app (FR-07-08),
+        // so testing never touches the library on the phone.
+        debug {
+            applicationIdSuffix ".debug"
+            manifestPlaceholders += [appLabel: "OpenShelf Debug"]
+        }
+        profile {
+            applicationIdSuffix ".debug"
+            manifestPlaceholders += [appLabel: "OpenShelf Debug"]
         }
     }
 }
