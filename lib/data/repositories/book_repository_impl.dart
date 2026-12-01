@@ -6,6 +6,7 @@ import 'package:openreads/domain/models/book_draft.dart';
 import 'package:openreads/domain/models/enums.dart';
 import 'package:openreads/domain/models/import.dart';
 import 'package:openreads/domain/repositories/book_repository.dart';
+import 'package:openreads/domain/models/book_query.dart';
 
 class BookRepositoryImpl implements BookRepository {
   final BooksDao _dao;
@@ -17,10 +18,18 @@ class BookRepositoryImpl implements BookRepository {
     String? query,
     BookStatus? status,
     int? locationId,
-  }) => _dao.watchBooks(query: query, status: status, locationId: locationId);
+  }) {
+    final books = _dao.watchBooks(status: status, locationId: locationId);
+    final search = BookQuery(query ?? '');
+    if (search.isEmpty) return books;
+    return books.map((all) => all.where(search.matches).toList());
+  }
 
   @override
-  Future<List<Book>> searchLocal(String query) => _dao.search(query);
+  Future<List<Book>> searchLocal(String query) async {
+    final search = BookQuery(query);
+    return (await _dao.getAll()).where(search.matches).toList();
+  }
 
   @override
   Future<List<Book>> getAllBooks() => _dao.getAll();

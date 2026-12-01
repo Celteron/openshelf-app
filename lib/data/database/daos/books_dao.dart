@@ -13,11 +13,8 @@ class BooksDao {
   final AppDatabase db;
   BooksDao(this.db);
 
-  Stream<List<Book>> watchBooks({
-    String? query,
-    BookStatus? status,
-    int? locationId,
-  }) {
+  /// The text search happens in the repository (folding is not SQL's job).
+  Stream<List<Book>> watchBooks({BookStatus? status, int? locationId}) {
     // Trashed books (schema v3) are not part of the library.
     final select = db.select(db.books)..where((t) => t.deletedAt.isNull());
     if (status != null) {
@@ -26,33 +23,7 @@ class BooksDao {
     if (locationId != null) {
       select.where((t) => t.locationId.equals(locationId));
     }
-    final q = query?.trim();
-    if (q != null && q.isNotEmpty) {
-      select.where(
-        (t) =>
-            t.title.like('%$q%') |
-            t.subtitle.like('%$q%') |
-            t.authors.like('%$q%') |
-            t.isbn13.like('%$q%') |
-            t.isbn10.like('%$q%'),
-      );
-    }
     return select.watch();
-  }
-
-  Future<List<Book>> search(String query) {
-    final q = query.trim();
-    final select = db.select(db.books)
-      ..where(
-        (t) =>
-            t.deletedAt.isNull() &
-            (t.title.like('%$q%') |
-                t.subtitle.like('%$q%') |
-                t.authors.like('%$q%') |
-                t.isbn13.like('%$q%') |
-                t.isbn10.like('%$q%')),
-      );
-    return select.get();
   }
 
   Future<Book?> getById(int id) =>

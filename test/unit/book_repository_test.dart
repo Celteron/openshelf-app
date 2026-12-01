@@ -48,6 +48,18 @@ void main() {
     expect(byIsbn.single.title, 'Die Blechtrommel');
   });
 
+  test('search folds non-ASCII case and umlauts, word order free', () async {
+    await addBook(title: 'Über Grenzen');
+    await addBook(title: 'Der Herr der Ringe');
+
+    expect((await repository.searchLocal('über')).single.title, 'Über Grenzen');
+    expect((await repository.searchLocal('uber')).single.title, 'Über Grenzen');
+    expect(
+      (await repository.watchBooks(query: 'ringe herr').first).single.title,
+      'Der Herr der Ringe',
+    );
+  });
+
   test('filters books by status', () async {
     await addBook(title: 'Read Book', status: BookStatus.read);
     await addBook(title: 'Wishlist Book', status: BookStatus.wishlist);
