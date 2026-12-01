@@ -238,8 +238,6 @@
   "versionLabel": "Version",
   "licenseLabel": "Lizenz",
   "licenseText": "GPL-2.0",
-  "openSourceCreditsLabel": "Open-Source-Danksagungen",
-  "creditsText": "Flutter, Drift, BLoC",
   "delete": "Löschen",
   "copy": "Kopieren",
   "copiedToClipboard": "In die Zwischenablage kopiert",

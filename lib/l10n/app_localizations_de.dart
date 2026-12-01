@@ -441,12 +441,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get licenseText => 'GPL-2.0';
 
   @override
-  String get openSourceCreditsLabel => 'Open-Source-Danksagungen';
-
-  @override
-  String get creditsText => 'Flutter, Drift, BLoC';
-
-  @override
   String get delete => 'Löschen';
 
   @override

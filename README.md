@@ -44,4 +44,4 @@ Ziel ist eine Veröffentlichung bei F-Droid. Noch proprietär sind der ML-Kit-Do
 
 ## Danksagung
 
-Openreads von Mateusz Bąk und den Mitwirkenden, Icons von [Font Awesome](https://fontawesome.com/), Schriften und Lizenzen unter [`doc/licences/`](doc/licences).
+Openreads von Mateusz Bąk und den Mitwirkenden, Icons von [Font Awesome](https://fontawesome.com/), Schriften und Lizenzen unter [`assets/licenses/`](assets/licenses) und in der App unter Einstellungen → Lizenzen ansehen.

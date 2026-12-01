@@ -48,9 +48,11 @@ import 'package:openreads/features/statistics/statistics_cubit.dart';
 import 'package:openreads/features/tags/tags_cubit.dart';
 import 'package:openreads/features/statistics/statistics_screen.dart';
 import 'package:openreads/l10n/app_localizations.dart';
+import 'package:openreads/core/bundled_licenses.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerBundledLicenses();
 
   final database = AppDatabase(driftDatabase(name: 'openshelf'));
   final deps = AppDependencies(database);

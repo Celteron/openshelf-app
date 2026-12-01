@@ -318,9 +318,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(l10n.licenseText),
               ),
               ListTile(
+                key: const ValueKey('open-licenses'),
                 leading: const Icon(Icons.code),
-                title: Text(l10n.openSourceCreditsLabel),
-                subtitle: Text(l10n.creditsText),
+                // Flutter translates this label itself.
+                title: Text(
+                  MaterialLocalizations.of(context).viewLicensesButtonLabel,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: l10n.appTitle,
+                  applicationVersion: _version,
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.public),
