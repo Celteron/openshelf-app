@@ -55,6 +55,7 @@ const germanHyphenationWords = <String>[
   'tat-säch-li-che',
   'Han-dy-wech-sel',
   'nach-ein-an-der',
+  'durch-schei-nen-de',
   'Hin-zu-ge-füg-te',
   'Bi-blio-thek',
   'Sta-tis-ti-ken',

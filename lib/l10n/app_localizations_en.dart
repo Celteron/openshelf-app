@@ -965,6 +965,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ratingAsNumber => 'Number';
 
   @override
+  String get bookPageStyleLabel => 'Book page';
+
+  @override
+  String get bookPageGlass => 'Modern, glass';
+
+  @override
+  String get bookPageGlassHint => 'Cover colours, translucent cards, motion';
+
+  @override
+  String get bookPageClear => 'Clear, high contrast';
+
+  @override
+  String get bookPageClearHint =>
+      'Maximum readability: strong contrast and outlines, no motion';
+
+  @override
   String get listLayoutLabel => 'Library layout';
 
   @override

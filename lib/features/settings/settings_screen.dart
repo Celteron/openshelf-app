@@ -164,6 +164,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               Text(
+                l10n.bookPageStyleLabel,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              RadioGroup<BookPageStyle>(
+                groupValue: state.bookPageStyle,
+                onChanged: (v) => cubit.setBookPageStyle(v!),
+                child: Column(
+                  children: [
+                    RadioListTile<BookPageStyle>(
+                      title: Text(l10n.bookPageGlass),
+                      subtitle: Text(l10n.bookPageGlassHint),
+                      value: BookPageStyle.glass,
+                    ),
+                    RadioListTile<BookPageStyle>(
+                      title: Text(l10n.bookPageClear),
+                      subtitle: Text(l10n.bookPageClearHint),
+                      value: BookPageStyle.clear,
+                    ),
+                  ],
+                ),
+              ),
+              Text(
                 l10n.listLayoutLabel,
                 style: Theme.of(context).textTheme.titleSmall,
               ),

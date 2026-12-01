@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,12 +8,14 @@ import 'package:openreads/core/helpers/price.dart';
 import 'package:openreads/core/helpers/rating.dart';
 import 'package:openreads/data/cover/cover_cache_service.dart';
 import 'package:openreads/data/cover/cover_picker.dart';
+import 'package:openreads/data/cover/spine_color_service.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/enums.dart';
 import 'package:openreads/domain/repositories/book_repository.dart';
 import 'package:openreads/features/lending/lending_cubit.dart';
 import 'package:openreads/domain/models/reading_stats.dart';
 import 'package:openreads/domain/models/shelf_partition.dart';
+import 'package:openreads/domain/models/spine_color.dart';
 import 'package:openreads/domain/repositories/notes_repository.dart';
 import 'package:openreads/domain/repositories/reading_repository.dart';
 import 'package:openreads/domain/repositories/tag_repository.dart';
@@ -23,6 +27,7 @@ import 'package:openreads/features/library/add_book_screen.dart';
 import 'package:openreads/features/library/cover_search_screen.dart';
 import 'package:openreads/features/library/similar_books_screen.dart';
 import 'package:openreads/features/library/split_volumes_screen.dart';
+import 'package:openreads/features/library/widgets/book_page_theme.dart';
 import 'package:openreads/features/library/widgets/folding_text.dart';
 import 'package:openreads/features/library/widgets/rating_display.dart';
 import 'package:openreads/features/settings/settings_cubit.dart';
@@ -58,6 +63,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   bool _hasVolumes = false;
   Book? _slipcase;
   late final Stream<List<ReadingSession>> _sessions;
+  final _scroll = ScrollController();
+
+  int? _coverColor;
 
   @override
   void initState() {
@@ -69,6 +77,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   Future<void> _load() async {
     final repository = context.read<BookRepository>();
+    final spines = context.maybeRead<SpineColorService>();
     final book = await repository.getBook(widget.bookId);
     final parentId = book?.parentId;
     // Trashed volumes still make a slipcase: it cannot be split again.
@@ -88,6 +97,12 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
       _hasVolumes = allVolumes.isNotEmpty;
       _slipcase = slipcase;
     });
+    // After the page is up: the decoding queues behind the shelf wall's.
+    final cover = book?.coverLocalPath;
+    final coverColor = cover == null ? null : await spines?.colorFor(cover);
+    if (mounted && coverColor != _coverColor) {
+      setState(() => _coverColor = coverColor);
+    }
   }
 
   Future<void> _openBook(int id) async {
@@ -252,72 +267,297 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final book = _book;
     if (book == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(book.title),
-        actions: [
-          IconButton(
-            key: const ValueKey('favorite-toggle'),
-            onPressed: () => _toggleFavorite(book),
-            icon: Icon(
-              book.isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: book.isFavorite
-                  ? Theme.of(context).colorScheme.tertiary
+    final style =
+        context.maybeWatch<SettingsCubit>()?.state.bookPageStyle ??
+        BookPageStyle.glass;
+    final glass = style == BookPageStyle.glass;
+    return Theme(
+      data: bookPageTheme(Theme.of(context), style),
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              gradient: glass
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: const Alignment(0, 0.4),
+                      colors: [
+                        glassTint(
+                          Color(
+                            _coverColor ?? placeholderSpineColor(book.title),
+                          ),
+                          scheme,
+                        ),
+                        scheme.surface,
+                      ],
+                    )
                   : null,
             ),
-            tooltip: book.isFavorite ? l10n.removeFavorite : l10n.addFavorite,
+            child: Scaffold(
+              extendBodyBehindAppBar: glass,
+              appBar: _appBar(context, book),
+              body: Builder(
+                builder: (context) => _body(
+                  context,
+                  book,
+                  parallax: glass && !MediaQuery.disableAnimationsOf(context),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  AppBar _appBar(BuildContext context, Book book) {
+    final l10n = AppLocalizations.of(context);
+    return AppBar(
+      title: ListenableBuilder(
+        listenable: _scroll,
+        builder: (context, _) => AnimatedOpacity(
+          opacity: _scroll.hasClients && _scroll.offset > 300 ? 1 : 0,
+          duration: const Duration(milliseconds: 150),
+          // Screen readers name the page by it even while it is hidden.
+          alwaysIncludeSemantics: true,
+          child: Text(book.title),
+        ),
+      ),
+      actions: [
+        IconButton(
+          key: const ValueKey('favorite-toggle'),
+          onPressed: () => _toggleFavorite(book),
+          icon: Icon(
+            book.isFavorite ? Icons.favorite : Icons.favorite_border,
+            color: book.isFavorite
+                ? Theme.of(context).colorScheme.tertiary
+                : null,
           ),
-          IconButton(
-            onPressed: () => _openEdit(context, book),
-            icon: const Icon(Icons.edit),
-            tooltip: l10n.editBookTitle,
+          tooltip: book.isFavorite ? l10n.removeFavorite : l10n.addFavorite,
+        ),
+        IconButton(
+          onPressed: () => _openEdit(context, book),
+          icon: const Icon(Icons.edit),
+          tooltip: l10n.editBookTitle,
+        ),
+        IconButton(
+          key: const ValueKey('delete-book'),
+          onPressed: () => _confirmDelete(book),
+          icon: const Icon(Icons.delete_outline),
+          tooltip: l10n.deleteBook,
+        ),
+        // Only a single book can become a slipcase (one level deep).
+        if (book.parentId == null && !_hasVolumes)
+          PopupMenuButton<void>(
+            key: const ValueKey('book-menu'),
+            tooltip: l10n.moreActions,
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                key: const ValueKey('split-volumes'),
+                onTap: () => _split(book),
+                child: Text(l10n.splitVolumesAction),
+              ),
+            ],
           ),
-          IconButton(
-            key: const ValueKey('delete-book'),
-            onPressed: () => _confirmDelete(book),
-            icon: const Icon(Icons.delete_outline),
-            tooltip: l10n.deleteBook,
+      ],
+    );
+  }
+
+  Widget _body(BuildContext context, Book book, {required bool parallax}) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final insets = MediaQuery.paddingOf(context);
+    return ListView(
+      controller: _scroll,
+      padding: EdgeInsets.fromLTRB(16, insets.top + 8, 16, insets.bottom + 24),
+      children: [
+        // The header follows at half speed and is clipped to its own area,
+        // so it never shows through the translucent cards.
+        ClipRect(
+          child: AnimatedBuilder(
+            animation: _scroll,
+            builder: (context, header) => Transform.translate(
+              offset: Offset(
+                0,
+                parallax && _scroll.hasClients
+                    ? math.max(0, _scroll.offset) / 2
+                    : 0,
+              ),
+              child: header,
+            ),
+            child: _header(context, book),
           ),
-          // Only a single book can become a slipcase (one level deep).
-          if (book.parentId == null && !_hasVolumes)
-            PopupMenuButton<void>(
-              key: const ValueKey('book-menu'),
-              tooltip: l10n.moreActions,
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  key: const ValueKey('split-volumes'),
-                  onTap: () => _split(book),
-                  child: Text(l10n.splitVolumesAction),
+        ),
+        if (_slipcase case final slipcase?)
+          Card(
+            child: ListTile(
+              key: const ValueKey('slipcase-link'),
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: Text(l10n.partOfSlipcase(slipcase.title)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openBook(slipcase.id),
+            ),
+          ),
+        // Without an ISBN no lookup finds a cover or details (FR-R2-23).
+        if (book.isbn13 == null && book.isbn10 == null)
+          Card(
+            child: ListTile(
+              key: const ValueKey('complete-online'),
+              leading: const Icon(Icons.travel_explore),
+              title: Text(l10n.completeOnline),
+              subtitle: Text(l10n.completeOnlineHint),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openEdit(context, book, searchOnline: true),
+            ),
+          ),
+        if (_volumes.isNotEmpty)
+          _VolumesSection(volumes: _volumes, onOpen: _openBook)
+        else ...[
+          Card(
+            child: Padding(
+              key: const ValueKey('book-status'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(l10n.statusLabel, style: text.titleSmall),
+                      ),
+                      DropdownButton<BookStatus>(
+                        value: book.status,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final s in BookStatus.values)
+                            DropdownMenuItem(
+                              value: s,
+                              child: Text(statusLabel(l10n, s)),
+                            ),
+                        ],
+                        onChanged: (s) => _setStatus(book, s),
+                      ),
+                    ],
+                  ),
+                  if (book.status == BookStatus.wishlist)
+                    FilledButton.icon(
+                      onPressed: () async {
+                        await context.read<LibraryCubit>().moveToLibrary(
+                          book.id,
+                        );
+                        await _load();
+                      },
+                      icon: const Icon(Icons.library_add),
+                      label: Text(l10n.moveToLibrary),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(l10n.ratingLabel, style: text.titleSmall),
+                  RatingEditor(
+                    value: book.rating,
+                    display: _ratingDisplay(context, watch: true),
+                    // Tapping the star that is already selected clears the rating.
+                    onChanged: (v) async {
+                      await context.read<LibraryCubit>().setRating(
+                        book.id,
+                        normalizeRating(v == book.rating ? 0 : v),
+                      );
+                      await _load();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _ReadingTile(book: book, onReturn: _load),
+        ],
+        if (book.description case final description?
+            when description.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.fieldDescription, style: text.titleSmall),
+                  const SizedBox(height: 4),
+                  FoldingText(
+                    description,
+                    key: const ValueKey('book-description'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Card(
+          // Keeps its state when cards above come or go: the sessions stream
+          // can be listened to only once.
+          key: const ValueKey('book-details'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: StreamBuilder<List<ReadingSession>>(
+              stream: _sessions,
+              builder: (context, snapshot) => _MetadataTable(
+                book: book,
+                reading: ReadingSummary.compute(
+                  snapshot.data ?? const <ReadingSession>[],
+                  manualSeconds: book.readingSeconds ?? 0,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_volumes.isEmpty)
+          _ReviewTile(review: book.review, onEdit: () => _editReview(book)),
+        _NotesTile(bookId: book.id),
+        _TagsSection(bookId: book.id),
+        _LendingSection(bookId: book.id),
+        _LendingHistory(bookId: book.id),
+      ],
+    );
+  }
+
+  Widget _header(BuildContext context, Book book) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x55000000),
+                  blurRadius: 32,
+                  offset: Offset(0, 16),
                 ),
               ],
             ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Center(
             child: BookCover(
+              key: const ValueKey('header-cover'),
               book: book,
-              width: 140,
-              height: 200,
-              iconSize: 48,
-              borderRadius: BorderRadius.circular(8),
+              width: 168,
+              height: 240,
+              iconSize: 56,
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
-          // Always one slot, so adding a cover does not shift the list's
-          // children (which would resubscribe the session stream below).
-          if (book.coverLocalPath != null ||
-              _optional<CoverCacheService>() == null)
-            const SizedBox.shrink()
-          else
+          if (book.coverLocalPath == null &&
+              _optional<CoverCacheService>() != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Wrap(
@@ -349,17 +589,27 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 ],
               ),
             ),
-          const SizedBox(height: 12),
-          Center(child: VerificationBadge(book: book)),
-          const SizedBox(height: 8),
-          if (book.subtitle != null)
+          const SizedBox(height: 16),
+          Semantics(
+            header: true,
+            child: Text(
+              book.title,
+              style: text.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          if (book.subtitle case final subtitle?)
             Text(
-              book.subtitle!,
-              style: Theme.of(context).textTheme.titleMedium,
+              subtitle,
+              style: text.titleMedium,
+              textAlign: TextAlign.center,
             ),
           const SizedBox(height: 8),
           Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
+            runSpacing: 4,
             children: [
               for (final author in book.authors)
                 ActionChip(
@@ -372,124 +622,25 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                     ),
                   ),
                 ),
+              VerificationBadge(book: book),
             ],
           ),
-          if (_slipcase case final slipcase?)
-            ListTile(
-              key: const ValueKey('slipcase-link'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.inventory_2_outlined),
-              title: Text(l10n.partOfSlipcase(slipcase.title)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openBook(slipcase.id),
-            ),
-          // Without an ISBN no lookup finds a cover or details (FR-R2-23).
-          if (book.isbn13 == null && book.isbn10 == null)
-            Card(
-              margin: const EdgeInsets.only(top: 12),
-              child: ListTile(
-                key: const ValueKey('complete-online'),
-                leading: const Icon(Icons.travel_explore),
-                title: Text(l10n.completeOnline),
-                subtitle: Text(l10n.completeOnlineHint),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openEdit(context, book, searchOnline: true),
-              ),
-            ),
-          const SizedBox(height: 16),
-          StreamBuilder<List<ReadingSession>>(
-            stream: _sessions,
-            builder: (context, snapshot) => _MetadataTable(
-              book: book,
-              reading: ReadingSummary.compute(
-                snapshot.data ?? const <ReadingSession>[],
-                manualSeconds: book.readingSeconds ?? 0,
-              ),
-            ),
-          ),
-          if (book.description != null && book.description!.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              l10n.fieldDescription,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 4),
-            FoldingText(
-              book.description!,
-              key: const ValueKey('book-description'),
-            ),
-          ],
-          if (_volumes.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            _VolumesSection(volumes: _volumes, onOpen: _openBook),
-          ] else ...[
-            const SizedBox(height: 24),
-            Text(
-              l10n.ratingLabel,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            RatingEditor(
-              value: book.rating,
-              display: _ratingDisplay(context, watch: true),
-              // Tapping the star that is already selected clears the rating.
-              onChanged: (v) async {
-                await context.read<LibraryCubit>().setRating(
-                  book.id,
-                  normalizeRating(v == book.rating ? 0 : v),
-                );
-                await _load();
-              },
-            ),
-            const SizedBox(height: 8),
-            _ReviewTile(review: book.review, onEdit: () => _editReview(book)),
-            const SizedBox(height: 24),
-            Text(
-              l10n.statusLabel,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            DropdownButton<BookStatus>(
-              value: book.status,
-              items: [
-                for (final s in BookStatus.values)
-                  DropdownMenuItem(value: s, child: Text(statusLabel(l10n, s))),
-              ],
-              onChanged: (s) async {
-                if (s == null) return;
-                await context.read<LibraryCubit>().setStatus(book.id, s);
-                await _load();
-                // Finishing an unrated book offers a quick rating (legacy).
-                if (s == BookStatus.read &&
-                    book.status != BookStatus.read &&
-                    book.rating == 0 &&
-                    mounted) {
-                  await _quickRate(book);
-                }
-              },
-            ),
-            if (book.status == BookStatus.wishlist) ...[
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: () async {
-                  await context.read<LibraryCubit>().moveToLibrary(book.id);
-                  await _load();
-                },
-                icon: const Icon(Icons.library_add),
-                label: Text(l10n.moveToLibrary),
-              ),
-            ],
-            const SizedBox(height: 24),
-            _ReadingTile(book: book, onReturn: _load),
-          ],
-          const SizedBox(height: 8),
-          _TagsSection(bookId: book.id),
-          const SizedBox(height: 8),
-          _NotesTile(bookId: book.id),
-          const SizedBox(height: 24),
-          _LendingSection(bookId: book.id),
-          _LendingHistory(bookId: book.id),
         ],
       ),
     );
+  }
+
+  Future<void> _setStatus(Book book, BookStatus? status) async {
+    if (status == null) return;
+    await context.read<LibraryCubit>().setStatus(book.id, status);
+    await _load();
+    // Finishing an unrated book offers a quick rating (legacy).
+    if (status == BookStatus.read &&
+        book.status != BookStatus.read &&
+        book.rating == 0 &&
+        mounted) {
+      await _quickRate(book);
+    }
   }
 }
 
@@ -506,42 +657,53 @@ class _VolumesSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final read = volumes.where((v) => v.status == BookStatus.read).length;
-    return Column(
-      key: const ValueKey('volumes-section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${l10n.volumesTitle} (${volumes.length})',
-          style: theme.textTheme.titleSmall,
-        ),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 8,
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(
+          key: const ValueKey('volumes-section'),
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Chip(
-              label: Text(
-                statusLabel(l10n, slipcaseStatus(volumes.map((v) => v.status))),
-              ),
+            Text(
+              '${l10n.volumesTitle} (${volumes.length})',
+              style: theme.textTheme.titleSmall,
             ),
-            Chip(label: Text(l10n.volumesReadProgress(read, volumes.length))),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                Chip(
+                  label: Text(
+                    statusLabel(
+                      l10n,
+                      slipcaseStatus(volumes.map((v) => v.status)),
+                    ),
+                  ),
+                ),
+                Chip(
+                  label: Text(l10n.volumesReadProgress(read, volumes.length)),
+                ),
+              ],
+            ),
+            for (final volume in volumes)
+              ListTile(
+                key: ValueKey('volume:${volume.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: BookCover(book: volume, width: 32, height: 46),
+                title: Text(volume.title),
+                subtitle: Text(
+                  [
+                    statusLabel(l10n, volume.status),
+                    if (volume.pageCount case final pages?)
+                      l10n.pageCount(pages),
+                  ].join(' · '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => onOpen(volume.id),
+              ),
           ],
         ),
-        for (final volume in volumes)
-          ListTile(
-            key: ValueKey('volume:${volume.id}'),
-            contentPadding: EdgeInsets.zero,
-            leading: BookCover(book: volume, width: 32, height: 46),
-            title: Text(volume.title),
-            subtitle: Text(
-              [
-                statusLabel(l10n, volume.status),
-                if (volume.pageCount case final pages?) l10n.pageCount(pages),
-              ].join(' · '),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => onOpen(volume.id),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -944,7 +1106,12 @@ class _LendingSection extends StatelessWidget {
             ),
           );
         }
-        return _LendForm(bookId: bookId);
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: _LendForm(key: const ValueKey('lend-form'), bookId: bookId),
+          ),
+        );
       },
     );
   }
@@ -967,22 +1134,27 @@ class _LendingHistory extends StatelessWidget {
             if (l.returnedAt != null) l,
         ];
         if (returned.isEmpty) return const SizedBox.shrink();
-        return ExpansionTile(
-          key: const ValueKey('lending-history'),
-          tilePadding: EdgeInsets.zero,
-          leading: const Icon(Icons.history),
-          title: Text(l10n.lendingHistory(returned.length)),
-          children: [
-            for (final l in returned)
-              ListTile(
-                dense: true,
-                title: Text(l.borrowerName),
-                subtitle: Text(
-                  '${dates.formatMediumDate(l.lentAt)} – '
-                  '${dates.formatMediumDate(l.returnedAt!)}',
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            key: const ValueKey('lending-history'),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: const Icon(Icons.history),
+            title: Text(l10n.lendingHistory(returned.length)),
+            children: [
+              for (final l in returned)
+                ListTile(
+                  dense: true,
+                  title: Text(l.borrowerName),
+                  subtitle: Text(
+                    '${dates.formatMediumDate(l.lentAt)} – '
+                    '${dates.formatMediumDate(l.returnedAt!)}',
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -991,7 +1163,7 @@ class _LendingHistory extends StatelessWidget {
 
 class _LendForm extends StatefulWidget {
   final int bookId;
-  const _LendForm({required this.bookId});
+  const _LendForm({super.key, required this.bookId});
 
   @override
   State<_LendForm> createState() => _LendFormState();

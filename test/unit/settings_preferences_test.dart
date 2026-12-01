@@ -39,6 +39,7 @@ void main() {
       expect(s.defaultFormat, BookFormat.paperback);
       expect(s.defaultStatus, BookStatus.unread);
       expect(s.defaultTagIds, isEmpty);
+      expect(s.bookPageStyle, BookPageStyle.glass);
     });
   });
 
@@ -50,6 +51,7 @@ void main() {
       await cubit.setAmoled(true);
       await cubit.setFontFamily('Lora');
       await cubit.setRatingDisplay(RatingDisplay.number);
+      await cubit.setBookPageStyle(BookPageStyle.clear);
       await cubit.setDefaultFormat(BookFormat.ebook);
       await cubit.setDefaultStatus(BookStatus.wishlist);
       await cubit.setDefaultTagIds({3, 7});
@@ -67,6 +69,7 @@ void main() {
       expect(s.amoled, isTrue);
       expect(s.fontFamily, 'Lora');
       expect(s.ratingDisplay, RatingDisplay.number);
+      expect(s.bookPageStyle, BookPageStyle.clear);
       expect(s.defaultFormat, BookFormat.ebook);
       expect(s.defaultStatus, BookStatus.wishlist);
       expect(s.defaultTagIds, {3, 7});
@@ -102,6 +105,7 @@ void main() {
       repo.values
         ..['displayType'] = 'hologram'
         ..['ratingDisplay'] = '???'
+        ..['bookPageStyle'] = 'neon'
         ..['defaultFormat'] = 'scroll'
         ..['defaultStatus'] = 'maybe'
         ..['accentColor'] = 'red'
@@ -112,6 +116,7 @@ void main() {
       final s = cubit.state;
       expect(s.displayType, LibraryDisplayType.list);
       expect(s.ratingDisplay, RatingDisplay.bar);
+      expect(s.bookPageStyle, BookPageStyle.glass);
       expect(s.defaultFormat, BookFormat.paperback);
       expect(s.defaultStatus, BookStatus.unread);
       expect(s.accentColor, isNull);
