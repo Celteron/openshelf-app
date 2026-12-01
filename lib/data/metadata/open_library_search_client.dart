@@ -275,16 +275,21 @@ class OpenLibrarySearchClient {
     final json = await _getJson(Uri.parse('$_base$path.json'));
     if (json is! Map<String, dynamic> || json['title'] is! String) return null;
 
-    // Authors are only keys here; resolve a few names.
-    final authors = <String>[];
-    for (final entry in (json['authors'] as List? ?? const []).take(3)) {
-      final key = entry is Map<String, dynamic>
-          ? (entry['key'] ?? (entry['author'] as Map?)?['key'])
-          : null;
-      if (key is! String) continue;
-      final author = await _getJson(Uri.parse('$_base$key.json'));
-      final name = author is Map<String, dynamic> ? author['name'] : null;
-      if (name is String) authors.add(name);
+    final listed = json['authors'];
+    var authors = await _authorNames(listed);
+    // Many editions list no authors; their work does (FR-08-04). An edition
+    // whose author lookups failed is no such case: asking the work would
+    // only add more requests that time out the same way.
+    final works = json['works'];
+    final listsNone = listed is! List || listed.isEmpty;
+    if (listsNone && isEdition && works is List && works.isNotEmpty) {
+      final workKey = works.first is Map ? (works.first as Map)['key'] : null;
+      if (workKey is String) {
+        final work = await _getJson(Uri.parse('$_base$workKey.json'));
+        if (work is Map<String, dynamic>) {
+          authors = await _authorNames(work['authors']);
+        }
+      }
     }
 
     final edition = isEdition ? _fromEdition(json) : null;
@@ -305,6 +310,23 @@ class OpenLibrarySearchClient {
           : null,
       editionOlid: isEdition ? olid : null,
     );
+  }
+
+  /// Authors are only keys in editions and works; resolves a few names.
+  /// Editions list `{key}`, works `{author: {key}}`.
+  Future<List<String>> _authorNames(Object? entries) async {
+    final names = <String>[];
+    if (entries is! List) return names;
+    for (final entry in entries.take(3)) {
+      final key = entry is Map<String, dynamic>
+          ? (entry['key'] ?? (entry['author'] as Map?)?['key'])
+          : null;
+      if (key is! String) continue;
+      final author = await _getJson(Uri.parse('$_base$key.json'));
+      final name = author is Map<String, dynamic> ? author['name'] : null;
+      if (name is String) names.add(name);
+    }
+    return names;
   }
 
   Future<Object?> _getJson(Uri uri) async {
