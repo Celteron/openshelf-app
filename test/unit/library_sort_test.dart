@@ -45,6 +45,37 @@ void main() {
     expect(sorted(const LibrarySort(), books), ['anfang', 'Mittel', 'Zuletzt']);
   });
 
+  test('sorting by title skips a leading article (FR-07-02)', () {
+    final books = [
+      book(1, 'Der Herr der Ringe'),
+      book(2, 'Das Parfum'),
+      book(3, 'Ein ganzes Leben'),
+      book(4, 'The Hobbit'),
+      book(5, 'Momo'),
+      book(6, 'Dery'),
+    ];
+    expect(sorted(const LibrarySort(), books), [
+      'Dery',
+      'Ein ganzes Leben',
+      'Der Herr der Ringe',
+      'The Hobbit',
+      'Momo',
+      'Das Parfum',
+    ]);
+  });
+
+  test('titleSortKey keeps a title that is only an article', () {
+    expect(titleSortKey('Die'), 'die');
+    expect(titleSortKey('Die Ärzte'), 'arzte');
+    expect(titleSortKey('  A  Tale'), 'tale');
+    expect(
+      titleSortKey('Einer flog über das Kuckucksnest'),
+      startsWith('einer'),
+    );
+    // German "an" is a preposition, not an article.
+    expect(titleSortKey('An einem Tag im September'), startsWith('an '));
+  });
+
   test('sorts by title case-insensitively in both directions', () {
     final books = [book(1, 'beta'), book(2, 'Alpha'), book(3, 'Gamma')];
     const asc = LibrarySort(field: LibrarySortField.title, ascending: true);
