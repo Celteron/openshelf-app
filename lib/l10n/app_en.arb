@@ -852,5 +852,7 @@
   "statPinLimit": "The home tab shows at most {max} statistics.",
   "statMoveUp": "Move up",
   "statMoveDown": "Move down",
-  "statMenu": "Statistic menu"
+  "statMenu": "Statistic menu",
+  "showMore": "Show more",
+  "showLess": "Show less"
 }

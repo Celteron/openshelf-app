@@ -3373,6 +3373,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Statistik-Menü'**
   String get statMenu;
+
+  /// No description provided for @showMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr anzeigen'**
+  String get showMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In de, this message translates to:
+  /// **'Weniger anzeigen'**
+  String get showLess;
 }
 
 class _AppLocalizationsDelegate

@@ -2045,4 +2045,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get statMenu => 'Statistik-Menü';
+
+  @override
+  String get showMore => 'Mehr anzeigen';
+
+  @override
+  String get showLess => 'Weniger anzeigen';
 }

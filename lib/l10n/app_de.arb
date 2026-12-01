@@ -1137,5 +1137,7 @@
   },
   "statMoveUp": "Nach oben",
   "statMoveDown": "Nach unten",
-  "statMenu": "Statistik-Menü"
+  "statMenu": "Statistik-Menü",
+  "showMore": "Mehr anzeigen",
+  "showLess": "Weniger anzeigen"
 }
