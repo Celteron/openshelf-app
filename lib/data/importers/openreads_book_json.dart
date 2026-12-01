@@ -45,6 +45,8 @@ BookImport bookImportFromOpenreadsJson(
     pageCount: (map['pages'] as num?)?.toInt(),
     publishedYear: (map['publication_year'] as num?)?.toInt(),
     format: parseFormat(map['book_type'] as String?),
+    // Openreads backups carry it since v3 (2.12.0).
+    publisher: text('publisher'),
     rating: rating,
     status: _status((map['status'] as num?)?.toInt()),
     description: text('description'),
