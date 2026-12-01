@@ -9,12 +9,16 @@ Book book(
   String title, {
   String author = 'Autorin',
   String? subtitle,
+  String? publisher,
+  String? isbn13,
   int? parent,
   int location = 1,
 }) => Book(
   id: id,
   title: title,
   subtitle: subtitle,
+  publisher: publisher,
+  isbn13: isbn13,
   authors: [author],
   status: BookStatus.unread,
   rating: 0,
@@ -49,6 +53,16 @@ void main() {
 
     expect(findOnShelf(w, 'VORLESER'), [1]);
     expect(findOnShelf(wall([book(3, 'Über Grenzen')]), 'uber'), [3]);
+  });
+
+  test('finds by publisher and by ISBN, as the library search does', () {
+    final w = wall([
+      book(1, 'A', publisher: 'Diogenes'),
+      book(2, 'B', isbn13: '9783257228007'),
+    ]);
+
+    expect(findOnShelf(w, 'diogenes'), [1]);
+    expect(findOnShelf(w, '978-3-257-22800-7'), [2]);
   });
 
   test('finds by author and by subtitle', () {

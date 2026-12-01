@@ -1,5 +1,6 @@
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/enums.dart';
+import 'package:openreads/domain/models/book_query.dart';
 import 'package:openreads/domain/models/library_sort.dart';
 import 'package:openreads/domain/models/shelf_partition.dart';
 
@@ -165,15 +166,9 @@ class ShelfWall {
   }
 
   static Spine _spine(Book book, List<Book> volumes) {
-    final searchText = textSortKey(
-      [
-        for (final b in [book, ...volumes]) ...[
-          b.title,
-          ?b.subtitle,
-          ...b.authors,
-        ],
-      ].join(' '),
-    );
+    final searchText = [
+      for (final b in [book, ...volumes]) bookSearchText(b),
+    ].join(' ');
     if (volumes.isEmpty) {
       return Spine(
         book: book,
