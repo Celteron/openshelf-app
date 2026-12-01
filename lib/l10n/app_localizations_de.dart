@@ -2051,4 +2051,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showLess => 'Weniger anzeigen';
+
+  @override
+  String get publisherBooks => 'Bücher dieses Verlags';
 }

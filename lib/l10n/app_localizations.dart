@@ -3385,6 +3385,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Weniger anzeigen'**
   String get showLess;
+
+  /// No description provided for @publisherBooks.
+  ///
+  /// In de, this message translates to:
+  /// **'Bücher dieses Verlags'**
+  String get publisherBooks;
 }
 
 class _AppLocalizationsDelegate
