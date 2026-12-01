@@ -154,7 +154,7 @@ class ShelfWall {
     // "no location" row can hold the whole library.
     final keyed = [
       for (final b in books)
-        (book: b, author: authorSortKey(b), title: textSortKey(b.title)),
+        (book: b, author: authorSortKey(b), title: titleSortKey(b.title)),
     ]..sort(_bySpineOrder);
     return ShelfRow(
       locationId: locationId,

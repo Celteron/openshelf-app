@@ -106,6 +106,18 @@ void main() {
     expect(spines.single.volumes.map((v) => v.title), ['Band 1', 'Band 2']);
   });
 
+  test('titles of one author sort without a leading article', () {
+    final wall = ShelfWall.build(locations, [
+      book(1, 'Der Zauberberg', location: 3, author: 'Mann'),
+      book(2, 'Felix Krull', location: 3, author: 'Mann'),
+    ]);
+
+    expect(wall.rows.first.spines.map((s) => s.book.title), [
+      'Felix Krull',
+      'Der Zauberberg',
+    ]);
+  });
+
   test('spines are ordered by author, then series volume, then title', () {
     final wall = ShelfWall.build(locations, [
       book(1, 'Zebra', location: 3, author: 'Adler'),

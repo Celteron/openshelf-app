@@ -93,7 +93,7 @@ class LibrarySort {
       } else if (ka != null && kb == null) {
         return -1;
       }
-      final byTitle = textSortKey(a.title).compareTo(textSortKey(b.title));
+      final byTitle = titleSortKey(a.title).compareTo(titleSortKey(b.title));
       return byTitle != 0 ? byTitle : a.id.compareTo(b.id);
     });
     return sorted;
@@ -102,7 +102,7 @@ class LibrarySort {
   Comparable<dynamic>? _key(Book b, Map<int, ReadingSpan> spans) {
     switch (field) {
       case LibrarySortField.title:
-        return textSortKey(b.title);
+        return titleSortKey(b.title);
       case LibrarySortField.author:
         final key = authorSortKey(b);
         return key.isEmpty ? null : key;
@@ -170,6 +170,22 @@ double readingProgress(Book book) {
   if (total == null || total <= 0) return 0.0;
   return (book.currentPage / total).clamp(0.0, 1.0);
 }
+
+/// Sort key for a title: [textSortKey] without a leading article, so "Der
+/// Herr der Ringe" sorts under H (FR-07-02), as libraries do with the
+/// non-filing characters the DNB marks in MARC. A title that is nothing but
+/// an article keeps it. Words that are often something else ("Einer", "Den",
+/// "An") start too many real titles to guess.
+String titleSortKey(String title) {
+  final key = textSortKey(title.trim());
+  final gap = key.indexOf(_space);
+  if (gap <= 0 || !_articles.contains(key.substring(0, gap))) return key;
+  return key.substring(gap).trimLeft();
+}
+
+final _space = RegExp(r'\s');
+// No "an": in German titles it is the preposition ("An die Freude").
+const _articles = {'der', 'die', 'das', 'ein', 'eine', 'the', 'a'};
 
 /// Sort key of the first author, surname first: both `Günter Grass` and
 /// `Grass, Günter` become `grass günter`, so differently written names sort
