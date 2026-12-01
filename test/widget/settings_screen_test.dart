@@ -182,6 +182,16 @@ void main() {
       },
     );
 
+    testWidgets('the book page style is stored (FR-09-02)', (tester) async {
+      final cubit = await pump(tester);
+
+      await tester.tap(find.text('Klar, hoher Kontrast'));
+      await tester.pumpAndSettle();
+
+      expect(cubit.state.bookPageStyle, BookPageStyle.clear);
+      expect(repo.values['bookPageStyle'], 'clear');
+    });
+
     testWidgets('the AMOLED switch is stored', (tester) async {
       final cubit = await pump(tester);
 

@@ -11,6 +11,7 @@ import 'package:openreads/data/cover/cover_cache_service.dart';
 import 'package:openreads/data/cover/cover_picker.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/data/metadata/open_library_search_client.dart';
+import 'package:openreads/domain/models/app_preferences.dart';
 import 'package:openreads/domain/models/book_draft.dart';
 import 'package:openreads/domain/models/enums.dart';
 import 'package:openreads/domain/repositories/book_repository.dart';
@@ -997,6 +998,16 @@ void main() {
       expect(find.text('Band Eins'), findsOneWidget);
       expect(find.text('Band Zwei'), findsOneWidget);
       expect(find.text('1 von 2 gelesen'), findsOneWidget);
+      for (final key in ['volumes-section', 'lend-form']) {
+        expect(
+          find.ancestor(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(Card),
+          ),
+          findsOneWidget,
+          reason: 'FR-09-01: $key sits in a card',
+        );
+      }
       // Status and rating belong to the volumes; the box shows the derived
       // status only.
       expect(find.byType(DropdownButton<BookStatus>), findsNothing);
@@ -1018,6 +1029,140 @@ void main() {
 
       expect(find.text('Teil von „Der Schuber“'), findsOneWidget);
       expect(find.byKey(const ValueKey('book-menu')), findsNothing);
+    });
+  });
+
+  group('book page styles (spec 009)', () {
+    FakeSettingsRepository styled(BookPageStyle style) =>
+        FakeSettingsRepository()..values['bookPageStyle'] = style.name;
+
+    Future<double> coverShiftWhenScrolledBy200(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 900);
+      await tester.pumpAndSettle();
+      final cover = find.byKey(const ValueKey('header-cover'));
+      final before = tester.getTopLeft(cover).dy;
+      tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(BookDetailScreen),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position
+          .jumpTo(200);
+      await tester.pump();
+      return tester.getTopLeft(cover).dy - before;
+    }
+
+    testWidgets('glass moves the cover at half speed (FR-09-02)', (
+      tester,
+    ) async {
+      await pumpDetail(tester, settings: styled(BookPageStyle.glass));
+
+      expect(await coverShiftWhenScrolledBy200(tester), closeTo(-100, 1));
+    });
+
+    testWidgets('clear has no parallax (FR-09-02)', (tester) async {
+      await pumpDetail(tester, settings: styled(BookPageStyle.clear));
+
+      expect(await coverShiftWhenScrolledBy200(tester), closeTo(-200, 1));
+    });
+
+    testWidgets('reduced motion turns the parallax off (FR-09-03)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpDetail(tester, settings: styled(BookPageStyle.glass));
+
+      expect(await coverShiftWhenScrolledBy200(tester), closeTo(-200, 1));
+    });
+
+    testWidgets('the title heads the page, the content sits in cards '
+        '(FR-09-01)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpDetail(tester, book: sampleBook(description: 'Ein Roman.'));
+
+      expect(
+        tester.getSemantics(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.text(sampleBook().title),
+          ),
+        ),
+        isSemantics(isHeader: true),
+      );
+      for (final key in ['book-description', 'book-status']) {
+        expect(
+          find.ancestor(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(Card),
+          ),
+          findsOneWidget,
+          reason: key,
+        );
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('the sliding cover stays inside its own area (FR-09-02)', (
+      tester,
+    ) async {
+      await pumpDetail(tester, settings: styled(BookPageStyle.glass));
+
+      expect(
+        find.descendant(
+          of: find.byType(SliverList),
+          matching: find.ancestor(
+            of: find.byKey(const ValueKey('header-cover')),
+            matching: find.byType(ClipRect),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the app bar shows the title once the header scrolled away', (
+      tester,
+    ) async {
+      await pumpDetail(tester);
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(AnimatedOpacity),
+      );
+      expect(tester.widget<AnimatedOpacity>(title).opacity, 0);
+      expect(
+        tester.widget<AnimatedOpacity>(title).alwaysIncludeSemantics,
+        isTrue,
+      );
+
+      await coverShiftWhenScrolledBy200(tester);
+      tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(BookDetailScreen),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position
+          .jumpTo(500);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AnimatedOpacity>(title).opacity, 1);
+    });
+
+    testWidgets('clear draws outlined cards (FR-09-02)', (tester) async {
+      await pumpDetail(tester, settings: styled(BookPageStyle.clear));
+
+      final card = Theme.of(tester.element(find.byType(Card).first)).cardTheme;
+      expect((card.shape! as RoundedRectangleBorder).side.width, 2);
     });
   });
 }

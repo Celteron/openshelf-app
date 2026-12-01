@@ -4,6 +4,12 @@ Offline-first Bücher-App für die **physische Bibliothek**: Was lese ich, habe 
 
 OpenShelf ist ein Fork von [Openreads](https://github.com/mateusz-bak/openreads) (Mateusz Bąk) und steht wie dieser unter der GPL-2.0 ([ADR-0001](doc/adr/0001-lizenz-gpl-2-0.md)).
 
+<p>
+  <img src="doc/screenshots/book-glass-light.png" width="250" alt="Buchseite im Glas-Stil, hell">
+  <img src="doc/screenshots/book-glass-dark.png" width="250" alt="Buchseite im Glas-Stil, dunkel">
+  <img src="doc/screenshots/book-clear-light.png" width="250" alt="Buchseite im Stil Klar mit hohem Kontrast">
+</p>
+
 ## Funktionen
 
 - **Bibliothek:** Räume, Regale und Fächer, Schuber mit Einzelbänden, Reihen, Tags, Leihen, Papierkorb
@@ -12,7 +18,7 @@ OpenShelf ist ein Fork von [Openreads](https://github.com/mateusz-bak/openreads)
 - **Lesen:** Lesesitzungen, Ziele, Notizen und Zitate, Zitat aus Foto mit freier Offline-Texterkennung (Tesseract)
 - **Auswertung:** Statistiken mit eigenen Kacheln, Lesekalender als Heatmap, Jahresrückblick als Bild
 - **Daten:** Export und Import (CSV), alles lokal in einer Drift/SQLite-Datenbank
-- **Startseite** nach Wunsch anpassbar, Deutsch und Englisch
+- **Aussehen:** Buchseite modern im Glas-Stil oder klar mit hohem Kontrast für maximale Lesbarkeit, Startseite nach Wunsch, Deutsch und Englisch
 
 Metadaten kommen aus DNB, Google Books und Open Library, in dieser Reihenfolge. Nutzerbearbeitungen werden nie überschrieben.
 

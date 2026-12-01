@@ -25,6 +25,7 @@ class SettingsState {
   final String? fontFamily;
 
   final RatingDisplay ratingDisplay;
+  final BookPageStyle bookPageStyle;
 
   /// Defaults pre-filled when adding a book.
   final BookFormat defaultFormat;
@@ -46,6 +47,7 @@ class SettingsState {
     this.amoled = false,
     this.fontFamily,
     this.ratingDisplay = RatingDisplay.bar,
+    this.bookPageStyle = BookPageStyle.glass,
     this.defaultFormat = BookFormat.paperback,
     this.defaultStatus = BookStatus.unread,
     this.defaultTagIds = const {},
@@ -64,6 +66,7 @@ class SettingsState {
     String? fontFamily,
     bool clearFontFamily = false,
     RatingDisplay? ratingDisplay,
+    BookPageStyle? bookPageStyle,
     BookFormat? defaultFormat,
     BookStatus? defaultStatus,
     Set<int>? defaultTagIds,
@@ -80,6 +83,7 @@ class SettingsState {
       amoled: amoled ?? this.amoled,
       fontFamily: clearFontFamily ? null : fontFamily ?? this.fontFamily,
       ratingDisplay: ratingDisplay ?? this.ratingDisplay,
+      bookPageStyle: bookPageStyle ?? this.bookPageStyle,
       defaultFormat: defaultFormat ?? this.defaultFormat,
       defaultStatus: defaultStatus ?? this.defaultStatus,
       defaultTagIds: defaultTagIds ?? this.defaultTagIds,
@@ -100,6 +104,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   static const _amoled = 'amoled';
   static const _font = 'fontFamily';
   static const _rating = 'ratingDisplay';
+  static const _bookPage = 'bookPageStyle';
   static const _format = 'defaultFormat';
   static const _status = 'defaultStatus';
   static const _tags = 'defaultTags';
@@ -125,6 +130,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     final amoled = await _repository.getValue(_amoled);
     final font = await _repository.getValue(_font);
     final rating = await _repository.getValue(_rating);
+    final bookPage = await _repository.getValue(_bookPage);
     final format = await _repository.getValue(_format);
     final status = await _repository.getValue(_status);
     final tags = await _repository.getValue(_tags);
@@ -142,6 +148,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         amoled: amoled == 'true',
         fontFamily: font,
         ratingDisplay: RatingDisplay.parse(rating),
+        bookPageStyle: BookPageStyle.parse(bookPage),
         defaultFormat: BookFormat.values.firstWhere(
           (f) => f.name == format,
           orElse: () => BookFormat.paperback,
@@ -221,6 +228,11 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> setRatingDisplay(RatingDisplay value) async {
     await _repository.setValue(_rating, value.name);
     emit(state.copyWith(ratingDisplay: value));
+  }
+
+  Future<void> setBookPageStyle(BookPageStyle value) async {
+    await _repository.setValue(_bookPage, value.name);
+    emit(state.copyWith(bookPageStyle: value));
   }
 
   Future<void> setDefaultFormat(BookFormat value) async {

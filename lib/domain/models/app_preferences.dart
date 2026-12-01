@@ -13,6 +13,17 @@ enum LibraryDisplayType {
   );
 }
 
+/// Look of the book page: modern glass, or clear with maximum contrast.
+enum BookPageStyle {
+  glass,
+  clear;
+
+  static BookPageStyle parse(String? name) => values.firstWhere(
+    (v) => v.name == name,
+    orElse: () => BookPageStyle.glass,
+  );
+}
+
 /// Whether ratings are drawn as stars or as a number (Openreads `RatingType`).
 enum RatingDisplay {
   bar,

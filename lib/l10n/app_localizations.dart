@@ -1730,6 +1730,36 @@ abstract class AppLocalizations {
   /// **'Zahl'**
   String get ratingAsNumber;
 
+  /// No description provided for @bookPageStyleLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchseite'**
+  String get bookPageStyleLabel;
+
+  /// No description provided for @bookPageGlass.
+  ///
+  /// In de, this message translates to:
+  /// **'Modern, Glas'**
+  String get bookPageGlass;
+
+  /// No description provided for @bookPageGlassHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Farben des Covers, durchscheinende Karten, Bewegung'**
+  String get bookPageGlassHint;
+
+  /// No description provided for @bookPageClear.
+  ///
+  /// In de, this message translates to:
+  /// **'Klar, hoher Kontrast'**
+  String get bookPageClear;
+
+  /// No description provided for @bookPageClearHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Maximale Lesbarkeit: starke Kontraste und Rahmen, keine Bewegung'**
+  String get bookPageClearHint;
+
   /// No description provided for @listLayoutLabel.
   ///
   /// In de, this message translates to:
