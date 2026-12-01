@@ -201,6 +201,70 @@ void main() {
       expect(r.editionOlid, 'OL99M');
     });
 
+    test(
+      'an edition without authors takes those of its work (FR-08-04)',
+      () async {
+        final client = clientFor({
+          '/books/OL99M.json': {
+            'title': 'Der Vorleser',
+            'works': [
+              {'key': '/works/OL45W'},
+            ],
+          },
+          '/works/OL45W.json': {
+            'title': 'Der Vorleser',
+            'authors': [
+              {
+                'author': {'key': '/authors/OL1A'},
+              },
+            ],
+          },
+          '/authors/OL1A.json': {'name': 'Bernhard Schlink'},
+        });
+
+        final r = (await client.search('OL99M', OlSearchType.olid)).single;
+
+        expect(r.authors, ['Bernhard Schlink']);
+        expect(r.editionOlid, 'OL99M');
+      },
+    );
+
+    test('an edition that lists authors never fetches its work', () async {
+      // The author lookup fails (offline, 404): that is no reason to ask
+      // the work as well, which only an author-less edition needs.
+      final client = clientFor({
+        '/books/OL99M.json': {
+          'title': 'Der Vorleser',
+          'authors': [
+            {'key': '/authors/OL1A'},
+          ],
+          'works': [
+            {'key': '/works/OL45W'},
+          ],
+        },
+      });
+
+      await client.search('OL99M', OlSearchType.olid);
+
+      expect(requests.map((u) => u.path), isNot(contains('/works/OL45W.json')));
+    });
+
+    test('a missing work leaves the authors empty', () async {
+      final client = clientFor({
+        '/books/OL99M.json': {
+          'title': 'Der Vorleser',
+          'works': [
+            {'key': '/works/OL45W'},
+          ],
+        },
+      });
+
+      final r = (await client.search('OL99M', OlSearchType.olid)).single;
+
+      expect(r.title, 'Der Vorleser');
+      expect(r.authors, isEmpty);
+    });
+
     test('a work id works, and general search detects OLIDs', () async {
       final client = clientFor({
         '/works/OL45W.json': {
