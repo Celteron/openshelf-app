@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -431,13 +432,28 @@ void main() {
       }
 
       Future<void> pickFirst(WidgetTester tester) async {
+        // The form sits offstage under the search, its cover still counts.
+        Set<Key?> covers() => {
+          for (final e
+              in find
+                  .byWidgetPredicate(
+                    (w) => '${w.key}'.contains('cover-image:'),
+                    skipOffstage: false,
+                  )
+                  .evaluate())
+            e.widget.key,
+        };
+        final before = covers();
         await tester.tap(find.byType(CoverCandidateTile).first);
-        await tester.runAsync(() async {
-          for (var i = 0; i < 10; i++) {
-            await tester.pump();
-            await Future<void>.delayed(const Duration(milliseconds: 30));
-          }
-        });
+        await pumpUntil(
+          tester,
+          () =>
+              !setEquals(covers(), before) ||
+              find
+                  .text('Bild konnte nicht geladen werden')
+                  .evaluate()
+                  .isNotEmpty,
+        );
         await tester.pumpAndSettle();
       }
 
