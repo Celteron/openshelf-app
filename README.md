@@ -46,7 +46,7 @@ Arbeitsweise: Spezifikationen unter [`specs/`](specs) (Spec Kit), Entscheidungen
 
 ## Freie Software und F-Droid
 
-Ziel ist eine Veröffentlichung bei F-Droid. Noch proprietär sind der ML-Kit-Dokumentenscanner und die Barcode-Erkennung sowie die optionale Google-Books-API; der Stand und der Weg dorthin stehen in [ADR-0006](doc/adr/0006-freie-texterkennung-und-fdroid-ziel.md).
+Ziel ist eine Veröffentlichung bei F-Droid. Der Barcode-Scanner ist frei (zxing-cpp, [ADR-0008](doc/adr/0008-freier-barcode-scanner-zxing.md)). Noch proprietär sind der ML-Kit-Dokumentenscanner und die optionale Google-Books-API; der Weg dorthin steht in [ADR-0006](doc/adr/0006-freie-texterkennung-und-fdroid-ziel.md).
 
 ## Danksagung
 
