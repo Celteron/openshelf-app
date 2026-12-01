@@ -28,6 +28,7 @@ import 'package:openreads/features/settings/settings_cubit.dart';
 import 'package:openreads/l10n/app_localizations.dart';
 
 import '../helpers/fake_settings_repository.dart';
+import '../helpers/pump_until.dart';
 import '../helpers/test_images.dart';
 
 class _Books implements BookRepository {
@@ -318,11 +319,11 @@ void main() {
       await pump(tester);
       expect(find.byKey(const ValueKey('cover-placeholder')), findsOneWidget);
 
-      await tester.runAsync(() async {
-        await tester.tap(find.byKey(const ValueKey('cover-gallery')));
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-        await tester.pump();
-      });
+      await tester.tap(find.byKey(const ValueKey('cover-gallery')));
+      await pumpUntil(
+        tester,
+        () => find.byKey(const ValueKey('cover-remove')).evaluate().isNotEmpty,
+      );
       expect(picker.requested, [CoverPickSource.gallery]);
       expect(find.byKey(const ValueKey('cover-placeholder')), findsNothing);
       expect(find.byKey(const ValueKey('cover-remove')), findsOneWidget);

@@ -29,6 +29,7 @@ import 'package:openreads/features/settings/settings_cubit.dart';
 import 'package:openreads/l10n/app_localizations.dart';
 
 import '../helpers/fake_settings_repository.dart';
+import '../helpers/pump_until.dart';
 import '../helpers/test_images.dart';
 
 class FakeBookRepository implements BookRepository {
@@ -854,14 +855,8 @@ void main() {
         expect(find.byKey(const ValueKey('detail-cover-camera')), findsOne);
         expect(find.byKey(const ValueKey('detail-cover-online')), findsOne);
 
-        await tester.runAsync(() async {
-          await tester.tap(find.byKey(const ValueKey('detail-cover-gallery')));
-          for (var i = 0; i < 6; i++) {
-            await tester.pump();
-            await Future<void>.delayed(const Duration(milliseconds: 30));
-          }
-        });
-        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('detail-cover-gallery')));
+        await pumpUntil(tester, () => repo.book?.coverLocalPath != null);
 
         final path = repo.book!.coverLocalPath!;
         expect(File(path).readAsBytesSync(), testPng(seed: 4));
