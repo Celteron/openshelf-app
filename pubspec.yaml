@@ -15,7 +15,6 @@ dependencies:
   drift: ^2.35.1
   drift_flutter: ^0.3.1
   xml: ^6.5.0
-  mobile_scanner: ^7.4.2
   path_provider: ^2.0.11
   rxdart: ^0.28.0
   path: ^1.9.0
@@ -38,6 +37,7 @@ dependencies:
     sdk: flutter
   # Pinned: cancel detection matches the plugin's error message text.
   google_mlkit_document_scanner: 0.6.1
+  flutter_zxing: ^4.0.0
 
 dev_dependencies:
   flutter_test:

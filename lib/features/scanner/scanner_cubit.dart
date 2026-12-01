@@ -158,6 +158,9 @@ class ScannerCubit extends Cubit<ScannerState> {
     final isbn13 = normalizeIsbn(rawIsbn);
     final current = state;
     if (current is! ScannerActive || isbn13 == null) return;
+    // Any EAN-13 has a valid check digit; only the 978/979 "Bookland"
+    // prefixes are books, the rest are products (a scanner sees both).
+    if (!isbn13.startsWith('978') && !isbn13.startsWith('979')) return;
     final scan = ++_latestScan;
 
     if (current.lookupOnly) return _lookUp(isbn13, scan);
