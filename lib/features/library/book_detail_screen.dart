@@ -789,66 +789,97 @@ class _MetadataTable extends StatelessWidget {
     final price = book.priceCents;
     final started = reading.startedAt;
     final finished = reading.finishedAt;
-    final rows = <(String, String?)>[
+    final rows = <(String, String?, _Open?)>[
       // One ISBN is enough for the reader; both numbers stay in the data.
-      (l10n.fieldIsbn, book.isbn13 ?? book.isbn10),
-      (l10n.genreLabel, book.genre),
-      (l10n.publisherLabel, book.publisher),
-      (l10n.yearLabel, book.publishedYear?.toString()),
+      (l10n.fieldIsbn, book.isbn13 ?? book.isbn10, null),
+      (l10n.genreLabel, book.genre, null),
+      (
+        l10n.publisherLabel,
+        book.publisher,
+        book.publisher == null
+            ? null
+            : (
+                tooltip: l10n.publisherBooks,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        SimilarBooksScreen.byPublisher(book.publisher!),
+                  ),
+                ),
+              ),
+      ),
+      (l10n.yearLabel, book.publishedYear?.toString(), null),
       (
         l10n.pagesLabel,
         book.pageCount == null ? null : formatCount(context, book.pageCount!),
+        null,
       ),
-      (l10n.languageLabel, book.language),
+      (l10n.languageLabel, book.language, null),
       (
         l10n.formatLabel,
         book.format == null ? null : formatLabel(l10n, book.format!),
+        null,
       ),
-      (l10n.seriesVolumeLabel, book.seriesVolume?.toString()),
-      (l10n.olidLabel, book.olid),
-      (l10n.priceLabel, price == null ? null : formatPriceCents(price, locale)),
+      (l10n.seriesVolumeLabel, book.seriesVolume?.toString(), null),
+      (l10n.olidLabel, book.olid, null),
+      (
+        l10n.priceLabel,
+        price == null ? null : formatPriceCents(price, locale),
+        null,
+      ),
       (
         l10n.receivedAtLabel,
         book.receivedAt == null ? null : _date(context, book.receivedAt!),
+        null,
       ),
       (
         l10n.fieldReceivedAs,
         book.receivedAs == null
             ? null
             : receivedAsLabel(l10n, book.receivedAs!),
+        null,
       ),
-      (l10n.dateAddedLabel, _date(context, book.createdAt)),
-      (l10n.dateModifiedLabel, _date(context, book.updatedAt)),
+      (l10n.dateAddedLabel, _date(context, book.createdAt), null),
+      (l10n.dateModifiedLabel, _date(context, book.updatedAt), null),
       (
         l10n.readingStartedLabel,
         started == null ? null : _date(context, started),
+        null,
       ),
       (
         l10n.readingFinishedLabel,
         finished == null ? null : _date(context, finished),
+        null,
       ),
       // The period (when it was read) and the time (how long actually) differ.
       (
         l10n.readingSpanLabel,
         reading.spanDays == null ? null : l10n.daysCount(reading.spanDays!),
+        null,
       ),
-      (l10n.readingTimeLabel, _time(l10n, reading.readingTime)),
+      (l10n.readingTimeLabel, _time(l10n, reading.readingTime), null),
     ];
     return Column(
       children: [
-        for (final (label, value) in rows)
+        for (final (label, value, open) in rows)
           if (value != null && value.isNotEmpty)
-            _CopyableRow(label: label, value: value),
+            _CopyableRow(label: label, value: value, open: open),
       ],
     );
   }
 }
 
+/// Lists the books sharing a value of the book, e.g. its publisher
+/// (FR-07-07).
+typedef _Open = ({String tooltip, VoidCallback onTap});
+
 /// One label/value line whose value can be selected and copied in one tap.
 class _CopyableRow extends StatelessWidget {
   final String label;
   final String value;
-  const _CopyableRow({required this.label, required this.value});
+
+  final _Open? open;
+  const _CopyableRow({required this.label, required this.value, this.open});
 
   Future<void> _copy(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -873,6 +904,13 @@ class _CopyableRow extends StatelessWidget {
           ),
         ),
         Expanded(child: SelectableText(value)),
+        if (open case final open?)
+          IconButton(
+            key: ValueKey('open:$label'),
+            icon: const Icon(Icons.library_books_outlined, size: 18),
+            tooltip: open.tooltip,
+            onPressed: open.onTap,
+          ),
         IconButton(
           key: ValueKey('copy:$label'),
           icon: const Icon(Icons.copy, size: 18),

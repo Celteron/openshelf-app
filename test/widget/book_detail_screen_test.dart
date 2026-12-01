@@ -80,7 +80,7 @@ class FakeBookRepository implements BookRepository {
     String? query,
     BookStatus? status,
     int? locationId,
-  }) => Stream.value([?book]);
+  }) => Stream.value([?book, ...byId.values]);
 
   @override
   Future<void> updateFavorite(int id, bool isFavorite) async =>
@@ -198,6 +198,7 @@ Book sampleBook({
   DateTime? receivedAt,
   ReceivedAs? receivedAs,
   int? readingSeconds,
+  String? publisher,
 }) => Book(
   id: 1,
   title: 'Der Vorleser',
@@ -215,6 +216,7 @@ Book sampleBook({
   receivedAt: receivedAt,
   receivedAs: receivedAs,
   readingSeconds: readingSeconds,
+  publisher: publisher,
   editedFields: const [],
   isFavorite: favorite,
   coverNotFound: false,
@@ -497,6 +499,29 @@ void main() {
 
       expect(find.byKey(const ValueKey('similar-books')), findsOneWidget);
       expect(find.byType(BookListTile), findsOneWidget);
+    });
+
+    testWidgets('the publisher opens the books of that publisher', (
+      tester,
+    ) async {
+      await pumpDetail(
+        tester,
+        book: sampleBook(publisher: 'C. H. Beck'),
+        others: {
+          2: sampleBook(publisher: 'C.H. BECK').copyWith(id: 2, title: 'B'),
+          3: sampleBook(publisher: 'Diogenes').copyWith(id: 3, title: 'C'),
+        },
+      );
+
+      final open = find.byTooltip('Bücher dieses Verlags');
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('similar-books')), findsOneWidget);
+      // Spelling and case differ, the publisher is the same; Diogenes is not.
+      expect(find.byType(BookListTile), findsNWidgets(2));
     });
 
     testWidgets('a tag chip opens the books with that tag', (tester) async {
