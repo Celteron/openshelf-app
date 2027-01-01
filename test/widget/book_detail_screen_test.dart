@@ -20,7 +20,6 @@ import 'package:openreads/domain/repositories/location_repository.dart';
 import 'package:openreads/domain/repositories/notes_repository.dart';
 import 'package:openreads/domain/repositories/reading_repository.dart';
 import 'package:openreads/domain/repositories/tag_repository.dart';
-import 'package:openreads/features/lending/lending_cubit.dart';
 import 'package:openreads/features/library/add_book_screen.dart';
 import 'package:openreads/features/library/book_detail_screen.dart';
 import 'package:openreads/features/library/library_cubit.dart';
@@ -254,6 +253,9 @@ Future<FakeBookRepository> pumpDetail(
         RepositoryProvider<TagRepository>.value(value: FakeTagRepository(tags)),
         RepositoryProvider<NotesRepository>.value(value: FakeNotesRepository()),
         RepositoryProvider<LocationRepository>.value(value: _Locations()),
+        RepositoryProvider<LendingRepository>.value(
+          value: FakeLendingRepository(lendingHistory),
+        ),
         if (picker != null)
           RepositoryProvider<CoverPicker>.value(value: picker),
         if (covers != null)
@@ -270,9 +272,6 @@ Future<FakeBookRepository> pumpDetail(
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => LibraryCubit(repo)),
-          BlocProvider(
-            create: (_) => LendingCubit(FakeLendingRepository(lendingHistory)),
-          ),
           BlocProvider(
             lazy: false,
             create: (_) =>
@@ -541,11 +540,11 @@ void main() {
     testWidgets('tapping a star sets the rating', (tester) async {
       final repo = await pumpDetail(tester);
 
-      await tester.tap(find.bySemanticsLabel('4.0 stars'));
+      await tester.tap(find.bySemanticsLabel('4.0 Sterne'));
       await tester.pumpAndSettle();
       expect(repo.book!.rating, 4.0);
 
-      await tester.tap(find.bySemanticsLabel('2.5 stars'));
+      await tester.tap(find.bySemanticsLabel('2.5 Sterne'));
       await tester.pumpAndSettle();
       expect(repo.book!.rating, 2.5);
     });
@@ -553,7 +552,7 @@ void main() {
     testWidgets('tapping the current rating again clears it', (tester) async {
       final repo = await pumpDetail(tester, book: sampleBook(rating: 3.5));
 
-      await tester.tap(find.bySemanticsLabel('3.5 stars'));
+      await tester.tap(find.bySemanticsLabel('3.5 Sterne'));
       await tester.pumpAndSettle();
 
       expect(repo.book!.rating, 0.0);
@@ -568,7 +567,7 @@ void main() {
         settings: settings,
       );
       expect(find.text('3.5 / 5'), findsOneWidget);
-      expect(find.bySemanticsLabel('4.0 stars'), findsNothing);
+      expect(find.bySemanticsLabel('4.0 Sterne'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('rating-plus')));
       await tester.pumpAndSettle();
@@ -607,7 +606,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const ValueKey('quick-rating')),
-          matching: find.bySemanticsLabel('4.5 stars'),
+          matching: find.bySemanticsLabel('4.5 Sterne'),
         ),
       );
       await tester.pumpAndSettle();

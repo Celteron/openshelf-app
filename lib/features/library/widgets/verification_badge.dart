@@ -4,8 +4,8 @@ import 'package:openreads/domain/models/enums.dart';
 import 'package:openreads/l10n/app_localizations.dart';
 
 /// Shows the DNB verification badge: "DNB-verifiziert" when the book's
-/// metadata comes from DNB and has not been hand-edited, otherwise
-/// "bearbeitet" (spec §6.3).
+/// metadata comes from DNB and has not been hand-edited, "bearbeitet" once the
+/// user changed something, else nothing (spec §6.3).
 class VerificationBadge extends StatelessWidget {
   final Book book;
 
@@ -18,6 +18,7 @@ class VerificationBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final verified = _isVerified;
+    if (!verified && book.editedFields.isEmpty) return const SizedBox.shrink();
     // A pure status label: the edit icon it used to carry made it look like
     // a button although it does nothing when tapped.
     return Chip(
