@@ -64,6 +64,26 @@ void main() {
     await db.close();
   });
 
+  test('one barcode read twice at once is staged once', () async {
+    const isbn = '9783161484100';
+    cubit.start();
+    await Future.wait([cubit.onScanned(isbn), cubit.onScanned(isbn)]);
+    expect((cubit.state as ScannerActive).staged, hasLength(1));
+    await cubit.saveAll();
+    expect((cubit.state as ScannerActive).saveFailed, isFalse);
+    expect(await books.getAllBooks(), hasLength(1));
+  });
+
+  test('a book scanned while saving stays staged', () async {
+    cubit.start();
+    await cubit.onScanned('9783161484100');
+    final saving = cubit.saveAll();
+    await cubit.onScanned('9783161484117');
+    await saving;
+    final staged = (cubit.state as ScannerActive).staged;
+    expect([for (final s in staged) s.isbn13], ['9783161484117']);
+  });
+
   test('a product EAN-13 that is no ISBN is ignored (FR-07-04)', () async {
     cubit.start();
     // Valid EAN-13 check digit, but a grocery code, not 978/979.

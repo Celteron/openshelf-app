@@ -7,6 +7,7 @@ import 'package:openreads/core/helpers/maybe_read.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/book_metadata.dart';
 import 'package:openreads/domain/models/enums.dart';
+import 'package:openreads/domain/models/location_path.dart';
 import 'package:openreads/domain/repositories/location_repository.dart';
 import 'package:openreads/features/common/status_label.dart';
 import 'package:openreads/domain/models/scan_verdict.dart';
@@ -457,8 +458,8 @@ class _SharedSummaryState extends State<_SharedSummary> {
       future: _locations,
       builder: (context, snapshot) {
         final location = [
-          for (final l in snapshot.data ?? const <Location>[])
-            if (l.id == shared.locationId) l.name,
+          for (final l in locationPaths(snapshot.data ?? const []))
+            if (l.id == shared.locationId) l.label,
         ];
         return Align(
           alignment: Alignment.centerLeft,
@@ -668,8 +669,8 @@ class _SharedValuesSheetState extends State<_SharedValuesSheet> {
                 value: snapshot.hasData ? _locationId : null,
                 items: [
                   (null, l10n.noLocation),
-                  for (final l in snapshot.data ?? const <Location>[])
-                    (l.id, l.name),
+                  for (final l in locationPaths(snapshot.data ?? const []))
+                    (l.id, l.label),
                 ],
                 onChanged: (v) => _locationId = v,
               ),
