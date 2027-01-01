@@ -196,29 +196,35 @@ class _BookTagPickerSheetState extends State<BookTagPickerSheet> {
         children: [
           Text(l10n.editTags, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
-          BlocBuilder<TagsCubit, TagsState>(
-            builder: (context, tagsState) {
-              final all = tagsState is TagsLoaded ? tagsState.tags : const [];
-              return BlocBuilder<BookTagsCubit, List<Tag>>(
-                builder: (context, assigned) {
-                  final ids = {for (final t in assigned) t.id};
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final entry in all)
-                        FilterChip(
-                          label: Text(entry.tag.name),
-                          selected: ids.contains(entry.tag.id),
-                          onSelected: (_) => context
-                              .read<BookTagsCubit>()
-                              .toggle(entry.tag.id),
-                        ),
-                    ],
+          Flexible(
+            child: SingleChildScrollView(
+              child: BlocBuilder<TagsCubit, TagsState>(
+                builder: (context, tagsState) {
+                  final all = tagsState is TagsLoaded
+                      ? tagsState.tags
+                      : const [];
+                  return BlocBuilder<BookTagsCubit, List<Tag>>(
+                    builder: (context, assigned) {
+                      final ids = {for (final t in assigned) t.id};
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final entry in all)
+                            FilterChip(
+                              label: Text(entry.tag.name),
+                              selected: ids.contains(entry.tag.id),
+                              onSelected: (_) => context
+                                  .read<BookTagsCubit>()
+                                  .toggle(entry.tag.id),
+                            ),
+                        ],
+                      );
+                    },
                   );
                 },
-              );
-            },
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Row(
