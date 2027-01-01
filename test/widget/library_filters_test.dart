@@ -587,6 +587,8 @@ void main() {
       expect(find.text('Neu'), findsNothing);
       expect(find.text('Offen'), findsNothing);
 
+      // "Reset filters" came in front and pushed the chip to the right.
+      await tester.ensureVisible(find.byKey(const ValueKey('year-filter')));
       await tester.tap(find.byKey(const ValueKey('year-filter')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Alle Jahre'));

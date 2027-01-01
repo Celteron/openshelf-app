@@ -73,8 +73,9 @@ class LibraryLoaded extends LibraryState {
     this.availableYears = const [],
   });
 
-  bool get hasActiveFilters =>
-      query.isNotEmpty ||
+  bool get hasActiveFilters => query.isNotEmpty || hasChipFilters;
+
+  bool get hasChipFilters =>
       statusFilter != null ||
       tagIds.isNotEmpty ||
       favoritesOnly ||
@@ -170,6 +171,12 @@ class LibraryCubit extends Cubit<LibraryState> {
   void clearOnly() {
     if (_onlyIds == null) return;
     _onlyIds = null;
+    _subscribe();
+  }
+
+  void clearFilters({bool keepSearch = false}) {
+    _clearChips();
+    if (!keepSearch) _query = '';
     _subscribe();
   }
 
@@ -327,6 +334,8 @@ class LibraryCubit extends Cubit<LibraryState> {
 
   /// Adds a book and returns its id.
   Future<int> addBook(BookDraft draft) => _repository.addBook(draft);
+
+  Future<bool> isbnExists(String isbn13) => _repository.isbnExists(isbn13);
 
   Future<void> updateBook(int id, BookDraft draft) =>
       _repository.updateBookDraft(id, draft);

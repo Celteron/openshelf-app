@@ -99,6 +99,8 @@ class SettingsState {
 /// (spec §6.6).
 class SettingsCubit extends Cubit<SettingsState> {
   static const _display = 'displayType';
+  static const _lastList = 'lastListType';
+  static const _lastGrid = 'lastGridType';
   static const _accent = 'accentColor';
   static const _materialYou = 'materialYou';
   static const _amoled = 'amoled';
@@ -193,6 +195,25 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> setDisplayType(LibraryDisplayType type) async {
     await _repository.setValue(_display, type.name);
     emit(state.copyWith(displayType: type));
+  }
+
+  /// Switches between list and grid, each in the variant last used.
+  Future<void> toggleGrid() async {
+    final current = state.displayType;
+    await _repository.setValue(
+      current.isGrid ? _lastGrid : _lastList,
+      current.name,
+    );
+    final last = await _repository.getValue(
+      current.isGrid ? _lastList : _lastGrid,
+    );
+    await setDisplayType(
+      last != null
+          ? LibraryDisplayType.parse(last)
+          : current.isGrid
+          ? LibraryDisplayType.list
+          : LibraryDisplayType.grid,
+    );
   }
 
   /// `null` restores the default colour.

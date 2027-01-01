@@ -31,7 +31,6 @@ import 'package:openreads/domain/services/metadata_aggregator_service.dart';
 import 'package:openreads/domain/services/metadata_lookup_queue.dart';
 import 'package:openreads/domain/services/ownership_checker.dart';
 import 'package:openreads/features/importer/importer_cubit.dart';
-import 'package:openreads/features/lending/lending_cubit.dart';
 import 'package:openreads/features/library/library_cubit.dart';
 import 'package:openreads/features/home/home_cubit.dart';
 import 'package:openreads/features/home/home_screen.dart';
@@ -197,7 +196,6 @@ class OpenShelfApp extends StatelessWidget {
           BlocProvider(
             create: (_) => LocationTreeCubit(deps.locationRepository),
           ),
-          BlocProvider(create: (_) => LendingCubit(deps.lendingRepository)),
           BlocProvider(create: (_) => MetadataCubit(aggregator)),
           BlocProvider(create: (_) => HomeCubit(deps.bookRepository)),
           BlocProvider(
@@ -292,13 +290,26 @@ class _HomeShellState extends State<HomeShell> {
 
   int _index = 0;
   bool _shelfVisited = false;
+  final _library = GlobalKey<LibraryScreenState>();
+
+  /// Back ends a selection, then leads to the home tab, then leaves the app.
+  void _onBack(bool didPop, Object? _) {
+    if (didPop) return;
+    final ended =
+        _index == _libraryIndex &&
+        (_library.currentState?.endSelection() ?? false);
+    if (!ended) setState(() => _index = 0);
+  }
 
   @override
   Widget build(BuildContext context) {
     void showLibrary() => setState(() => _index = _libraryIndex);
     final screens = [
       HomeScreen(onShowLibrary: showLibrary),
-      LibraryScreen(onScan: () => setState(() => _index = _scannerIndex)),
+      LibraryScreen(
+        key: _library,
+        onScan: () => setState(() => _index = _scannerIndex),
+      ),
       // Built only while its tab is open: the IndexedStack would otherwise
       // start the camera (and its permission prompt) at app launch and keep it
       // running in the background. Staged scans live in the ScannerCubit.
@@ -314,36 +325,40 @@ class _HomeShellState extends State<HomeShell> {
         const SizedBox.shrink(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: _index, children: screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() {
-          _index = i;
-          if (i == _shelfIndex) _shelfVisited = true;
-        }),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            label: AppLocalizations.of(context).navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.library_books),
-            label: AppLocalizations.of(context).navLibrary,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.qr_code_scanner),
-            label: AppLocalizations.of(context).navScan,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.bar_chart),
-            label: AppLocalizations.of(context).navStats,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.shelves),
-            label: AppLocalizations.of(context).navShelf,
-          ),
-        ],
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: _onBack,
+      child: Scaffold(
+        body: IndexedStack(index: _index, children: screens),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() {
+            _index = i;
+            if (i == _shelfIndex) _shelfVisited = true;
+          }),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              label: AppLocalizations.of(context).navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.library_books),
+              label: AppLocalizations.of(context).navLibrary,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.qr_code_scanner),
+              label: AppLocalizations.of(context).navScan,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.bar_chart),
+              label: AppLocalizations.of(context).navStats,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.shelves),
+              label: AppLocalizations.of(context).navShelf,
+            ),
+          ],
+        ),
       ),
     );
   }

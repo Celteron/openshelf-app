@@ -41,6 +41,8 @@ class BookListTile extends StatelessWidget {
       key: ValueKey('book-tile:${book.id}'),
       dense: compact,
       selected: selected,
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+      selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
       leading: BookCover(
         book: book,
         width: compact ? 28 : 40,
@@ -60,15 +62,16 @@ class BookListTile extends StatelessWidget {
                   RatingBadge(rating: book.rating, display: ratingDisplay),
               ],
             ),
-      trailing:
-          trailing ??
-          (book.isFavorite && book.status != BookStatus.wishlist
-              ? Icon(
-                  Icons.favorite,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.tertiary,
-                )
-              : null),
+      trailing: selected
+          ? const Icon(Icons.check_circle)
+          : trailing ??
+                (book.isFavorite && book.status != BookStatus.wishlist
+                    ? Icon(
+                        Icons.favorite,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.tertiary,
+                      )
+                    : null),
       onTap: onTap,
       onLongPress: onLongPress,
     );
