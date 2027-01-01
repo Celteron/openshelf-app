@@ -43,37 +43,42 @@ class BookRepositoryImpl implements BookRepository {
   @override
   Future<int> addBook(BookDraft draft) => _dao.insert(_draftToCompanion(draft));
 
+  /// Every change the user makes also moves the "modified" date; covers found
+  /// in the background do not.
+  Future<void> _change(int id, BooksCompanion book) =>
+      _dao.update(id, book.copyWith(updatedAt: Value(DateTime.now())));
+
   @override
   Future<void> updateRating(int id, double rating) =>
-      _dao.update(id, BooksCompanion(rating: Value(rating)));
+      _change(id, BooksCompanion(rating: Value(rating)));
 
   @override
   Future<void> updateStatus(int id, BookStatus status) async {
     // Phase 2 (FR-P2-04): record when a book transitions into `read`.
     final current = await _dao.getById(id);
-    final becameRead =
-        status == BookStatus.read && current?.status != BookStatus.read;
-    await _dao.update(
+    await _change(
       id,
       BooksCompanion(
         status: Value(status),
-        finishedAt: becameRead
-            ? Value(DateTime.now())
-            : const Value<DateTime?>.absent(),
+        finishedAt: _finishedAt(current, status),
       ),
     );
   }
 
+  static Value<DateTime?> _finishedAt(Book? before, BookStatus status) =>
+      status == BookStatus.read && before?.status != BookStatus.read
+      ? Value(DateTime.now())
+      : const Value.absent();
+
   BooksCompanion _draftToCompanion(BookDraft draft) {
     // Normalize ISBNs so the canonical 13-digit form is always stored.
     final isbn13 = normalizeIsbn(draft.isbn13) ?? normalizeIsbn(draft.isbn10);
-    final isbn10 = draft.isbn13 == null ? cleanIsbn(draft.isbn10) : null;
     return BooksCompanion.insert(
       title: draft.title,
       authors: draft.authors,
       editedFields: draft.editedFields.toList(),
       isbn13: Value(isbn13),
-      isbn10: Value(isbn10),
+      isbn10: Value(cleanIsbn(draft.isbn10)),
       subtitle: Value(draft.subtitle),
       publisher: Value(draft.publisher),
       publishedYear: Value(draft.publishedYear),
@@ -160,7 +165,7 @@ class BookRepositoryImpl implements BookRepository {
 
   @override
   Future<void> updateFavorite(int id, bool isFavorite) =>
-      _dao.update(id, BooksCompanion(isFavorite: Value(isFavorite)));
+      _change(id, BooksCompanion(isFavorite: Value(isFavorite)));
 
   @override
   Future<void> setCoverLocalPath(int id, String? path) => _dao.update(
@@ -179,7 +184,7 @@ class BookRepositoryImpl implements BookRepository {
   }) async {
     final book = await _dao.getById(id);
     if (book == null) return;
-    await _dao.update(
+    await _change(
       id,
       BooksCompanion(
         coverLocalPath: Value(path),
@@ -199,27 +204,47 @@ class BookRepositoryImpl implements BookRepository {
   @override
   Future<void> updateReview(int id, String? review) {
     final text = review?.trim();
-    return _dao.update(
+    return _change(
       id,
       BooksCompanion(review: Value(text == null || text.isEmpty ? null : text)),
     );
   }
 
   @override
-  Future<void> updateBook(int id, BooksCompanion book) => _dao.update(id, book);
+  Future<void> updateBook(int id, BooksCompanion book) => _change(id, book);
 
   @override
   Future<void> updateBookDraft(int id, BookDraft draft) async {
     final before = await getBook(id);
-    // A new cover URL or ISBN is a new chance to find a cover online.
-    final newChance =
-        before != null &&
-        (before.coverUrl != draft.coverUrl || before.isbn13 != draft.isbn13);
-    await _dao.update(
+    final companion = _draftToCompanion(draft);
+    // Kept as it is when unchanged: normalizing would drop an odd ISBN that
+    // came with an import.
+    Value<String?> isbn(String? old, String? edited, Value<String?> value) =>
+        old != null && old == edited ? const Value.absent() : value;
+    final hasCover = draft.coverUrl != null || draft.coverLocalPath != null;
+    final hadCover = before?.coverUrl != null || before?.coverLocalPath != null;
+    final Value<bool> coverNotFound;
+    if (draft.coverChanged && hadCover && !hasCover) {
+      // The user removed it: no background search may bring it back.
+      coverNotFound = const Value(true);
+    } else if (before != null &&
+        ((draft.coverChanged && before.coverUrl != draft.coverUrl) ||
+            before.isbn13 != draft.isbn13)) {
+      // A new cover URL or ISBN is a new chance to find a cover online.
+      coverNotFound = const Value(false);
+    } else {
+      coverNotFound = const Value.absent();
+    }
+    await _change(
       id,
-      newChance
-          ? _draftToCompanion(draft).copyWith(coverNotFound: const Value(false))
-          : _draftToCompanion(draft),
+      companion.copyWith(
+        isbn13: isbn(before?.isbn13, draft.isbn13, companion.isbn13),
+        isbn10: isbn(before?.isbn10, draft.isbn10, companion.isbn10),
+        coverUrl: draft.coverChanged ? null : const Value.absent(),
+        coverLocalPath: draft.coverChanged ? null : const Value.absent(),
+        coverNotFound: coverNotFound,
+        finishedAt: _finishedAt(before, draft.status),
+      ),
     );
   }
 

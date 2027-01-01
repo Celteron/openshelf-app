@@ -556,19 +556,36 @@ class BooksDao {
   Future<int> update(int id, BooksCompanion book) =>
       (db.update(db.books)..where((t) => t.id.equals(id))).write(book);
 
-  Future<void> bulkSetFormat(List<int> ids, BookFormat? format) => (db.update(
-    db.books,
-  )..where((t) => t.id.isIn(ids))).write(BooksCompanion(format: Value(format)));
+  Future<void> bulkSetFormat(List<int> ids, BookFormat? format) =>
+      _bulkEdit(ids, 'format', BooksCompanion(format: Value(format)));
 
   Future<void> bulkSetAuthors(List<int> ids, List<String> authors) =>
-      (db.update(db.books)..where((t) => t.id.isIn(ids))).write(
-        BooksCompanion(authors: Value(authors)),
-      );
+      _bulkEdit(ids, 'authors', BooksCompanion(authors: Value(authors)));
+
+  /// Writes [change] and marks [field] as edited by the user on every book.
+  Future<void> _bulkEdit(List<int> ids, String field, BooksCompanion change) =>
+      db.transaction(() async {
+        final books = await (db.select(
+          db.books,
+        )..where((t) => t.id.isIn(ids))).get();
+        for (final book in books) {
+          await update(
+            book.id,
+            change.copyWith(
+              editedFields: Value({...book.editedFields, field}.toList()),
+              updatedAt: Value(DateTime.now()),
+            ),
+          );
+        }
+      });
 
   Future<void> bulkAssignLocation(List<int> ids, int? locationId) {
     return db.transaction(() async {
       await (db.update(db.books)..where((t) => t.id.isIn(ids))).write(
-        BooksCompanion(locationId: Value(locationId)),
+        BooksCompanion(
+          locationId: Value(locationId),
+          updatedAt: Value(DateTime.now()),
+        ),
       );
     });
   }

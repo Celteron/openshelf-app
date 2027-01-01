@@ -18,6 +18,10 @@ class BookDraft {
 
   /// A manually chosen or cached cover file on this device.
   final String? coverLocalPath;
+
+  /// Whether [coverUrl] and [coverLocalPath] are a change. A cover may be
+  /// loaded in the background while a form is open; saving must not drop it.
+  final bool coverChanged;
   final String? olid;
   final double? seriesVolume;
   final BookStatus status;
@@ -53,6 +57,7 @@ class BookDraft {
     this.description,
     this.coverUrl,
     this.coverLocalPath,
+    this.coverChanged = true,
     this.olid,
     this.seriesVolume,
     this.status = BookStatus.unread,

@@ -86,6 +86,11 @@ class CoverCacheService {
     return file.existsSync() ? file.path : null;
   }
 
+  /// Whether the user picked or took the cover at [path]: the form and the
+  /// book page store those under these keys.
+  static bool isOwnCover(String? path) =>
+      path != null && RegExp(r'[/\\](manual|detail)-[^/\\]*$').hasMatch(path);
+
   /// Whether [path] still points at an existing file.
   bool exists(String? path) => path != null && File(path).existsSync();
 
