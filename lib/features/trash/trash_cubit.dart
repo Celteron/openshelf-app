@@ -46,7 +46,7 @@ class TrashCubit extends Cubit<TrashState> {
 
   Future<void> deleteForever(Book book) async {
     await _repository.purgeBook(book.id);
-    await _covers?.deleteFile(book.coverLocalPath);
+    await _deleteCovers([book]);
   }
 
   /// Permanently deletes everything in the trash; returns how many books.
@@ -54,10 +54,24 @@ class TrashCubit extends Cubit<TrashState> {
     final current = state;
     final books = current is TrashLoaded ? current.books : const <Book>[];
     final count = await _repository.emptyTrash();
-    for (final book in books) {
-      await _covers?.deleteFile(book.coverLocalPath);
-    }
+    await _deleteCovers(books);
     return count;
+  }
+
+  /// A file can belong to two books, e.g. after importing a backup twice.
+  Future<void> _deleteCovers(List<Book> deleted) async {
+    final covers = _covers;
+    if (covers == null) return;
+    final left = [
+      ...await _repository.getAllBooks(),
+      ...await _repository.watchTrashedBooks().first,
+    ];
+    final used = {for (final book in left) book.coverLocalPath};
+    for (final book in deleted) {
+      if (!used.contains(book.coverLocalPath)) {
+        await covers.deleteFile(book.coverLocalPath);
+      }
+    }
   }
 
   @override

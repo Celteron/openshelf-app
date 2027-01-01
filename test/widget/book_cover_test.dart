@@ -355,6 +355,22 @@ void main() {
     expect(requests, 1, reason: 'no request storm while scrolling');
   });
 
+  testWidgets('a removed cover does not come back from the cache', (
+    tester,
+  ) async {
+    final cache = service();
+    await tester.runAsync(() => cache.saveCover('9783161484100', testPng()));
+    final repo = _Repo();
+    await pump(
+      tester,
+      BookCover(book: book(isbn13: '9783161484100', coverNotFound: true)),
+      cache: cache,
+      repo: repo,
+    );
+    expect(repo.paths, isEmpty);
+    expect(find.byKey(const ValueKey('cover-placeholder')), findsOneWidget);
+  });
+
   testWidgets('a corrupt image file degrades to the placeholder', (
     tester,
   ) async {

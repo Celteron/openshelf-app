@@ -294,6 +294,27 @@ void main() {
       expect(result.errors, hasLength(1));
     });
 
+    test('restoring twice stores each cover once', () async {
+      for (var i = 0; i < 2; i++) {
+        final rows = Stream.value(
+          ImportRow(
+            rowNumber: 1,
+            book: BookImport(
+              title: 'T',
+              authors: const ['A'],
+              isbn13: '9783161484100',
+              coverBytes: testPng(),
+            ),
+          ),
+        );
+        await ImportService(
+          BookRepositoryImpl(BooksDao(db)),
+          coverCache: covers,
+        ).import(rows);
+      }
+      expect(Directory('${dir.path}/covers').listSync(), hasLength(1));
+    });
+
     test('restoring twice does not duplicate anything', () async {
       final file = archive(
         books: [

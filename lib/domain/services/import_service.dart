@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:openreads/data/cover/cover_cache_service.dart';
 import 'package:openreads/core/helpers/rating.dart';
@@ -179,7 +181,7 @@ class ImportService {
     if (coverBytes != null && coverBytes.isNotEmpty && _covers != null) {
       try {
         coverLocalPath = await _covers.saveCover(
-          'import-${DateTime.now().microsecondsSinceEpoch}-$rowNumber',
+          _coverKey(book, coverBytes),
           coverBytes,
         );
       } on FormatException {
@@ -238,6 +240,18 @@ class ImportService {
       parentSourceKey: book.parentSourceKey,
       rowNumber: rowNumber,
     );
+  }
+
+  /// The same for the same book and image, so importing a backup again
+  /// rewrites its file instead of adding one. The book is part of it because
+  /// every book owns its file (emptying the trash deletes it).
+  static String _coverKey(BookImport book, List<int> bytes) {
+    final identity = '${book.isbn13}|${book.title}|${book.authors.join(',')}';
+    var hash = 0xcbf29ce484222325; // FNV-1a, 64 bit
+    for (final byte in utf8.encode(identity).followedBy(bytes)) {
+      hash = (hash ^ byte) * 0x100000001b3;
+    }
+    return 'import-${hash.toUnsigned(63).toRadixString(16)}';
   }
 
   String? _blankToNull(String? text) {

@@ -231,9 +231,11 @@ class _BookCoverState extends State<BookCover> {
     if (cache == null) return;
 
     final key = BookCover.keyFor(book);
+    // No cover online, or removed by the user: only an explicit search asks,
+    // and a file left in the cache does not count.
+    if (book.coverNotFound) return;
     var path = cache.cachedPath(key);
-    // Known to have no cover online: only the explicit online search asks.
-    if (path == null && !book.coverNotFound && !_failedKeys.contains(key)) {
+    if (path == null && !_failedKeys.contains(key)) {
       // Merely showing a book asks one source: its stored URL, or Open Library
       // for imported books without one. The wider fallback (DNB, ...) runs in
       // the explicit "download missing covers" action (Constitution I.2).
