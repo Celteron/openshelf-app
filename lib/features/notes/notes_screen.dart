@@ -7,6 +7,7 @@ import 'package:openreads/data/ocr/photo_picker.dart';
 import 'package:openreads/domain/models/enums.dart';
 import 'package:openreads/domain/repositories/notes_repository.dart';
 import 'package:openreads/domain/services/text_recognizer.dart';
+import 'package:openreads/features/common/confirm_delete.dart';
 import 'package:openreads/features/notes/notes_cubit.dart';
 import 'package:openreads/l10n/app_localizations.dart';
 
@@ -176,12 +177,14 @@ class _NoteCard extends StatelessWidget {
                   onPressed: () => _copy(context),
                 ),
                 PopupMenuButton<String>(
-                  tooltip: l10n.editNote,
-                  onSelected: (value) {
+                  tooltip: l10n.moreActions,
+                  onSelected: (value) async {
                     if (value == 'edit') {
-                      _edit(context, note: note);
-                    } else {
-                      context.read<NotesCubit>().delete(note.id);
+                      return _edit(context, note: note);
+                    }
+                    final cubit = context.read<NotesCubit>();
+                    if (await confirmDelete(context, l10n.deleteNoteTitle)) {
+                      await cubit.delete(note.id);
                     }
                   },
                   itemBuilder: (_) => [
@@ -362,12 +365,21 @@ class _NoteDialogState extends State<_NoteDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _NoteInput(_kind, _content.text, int.tryParse(_page.text.trim())),
+        ValueListenableBuilder(
+          valueListenable: _content,
+          builder: (context, content, _) => FilledButton(
+            onPressed: content.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(
+                    context,
+                    _NoteInput(
+                      _kind,
+                      content.text,
+                      int.tryParse(_page.text.trim()),
+                    ),
+                  ),
+            child: Text(l10n.save),
           ),
-          child: Text(l10n.save),
         ),
       ],
     );

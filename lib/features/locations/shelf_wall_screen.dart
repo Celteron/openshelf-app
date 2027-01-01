@@ -494,6 +494,10 @@ class _RowViewState extends State<_RowView> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                // The row height is fixed: larger text would be cut off.
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1),
                 style: theme.textTheme.titleSmall?.copyWith(
                   color: theme.colorScheme.primary,
                 ),

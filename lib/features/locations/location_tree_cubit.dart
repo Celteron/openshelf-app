@@ -78,7 +78,15 @@ class LocationTreeCubit extends Cubit<LocationTreeState> {
       type: type,
       parentId: parentId,
     );
+    // A new place inside a closed one would not show up.
+    final current = state;
+    if (parentId != null && current is LocationTreeLoaded) {
+      emit(current.copyWith(expandedIds: {...current.expandedIds, parentId}));
+    }
   }
+
+  Future<void> rename(int id, String name) =>
+      _repository.renameLocation(id, name);
 
   Future<void> delete(int id) async {
     await _repository.deleteLocation(id);
