@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:openreads/l10n/app_localizations.dart';
 
 /// A 0.5-step rating control (0.0–5.0): five stars where the left half of a
 /// star selects the half value and the right half the full value.
@@ -40,8 +41,9 @@ class _RatingControlState extends State<RatingControl> {
   Widget build(BuildContext context) {
     final change = widget.onChanged;
     final shown = _preview ?? widget.value;
+    final l10n = AppLocalizations.of(context);
     return Semantics(
-      label: 'Rating',
+      label: l10n.ratingLabel,
       value: widget.value.toStringAsFixed(1),
       onIncrease: change == null || widget.value >= 5
           ? null
@@ -57,54 +59,63 @@ class _RatingControlState extends State<RatingControl> {
         alignment: Alignment.centerLeft,
         widthFactor: 1,
         heightFactor: 1,
-        child: GestureDetector(
-          key: const ValueKey('rating-bar'),
-          behavior: HitTestBehavior.opaque,
-          onTapUp: change == null
-              ? null
-              : (d) => _commit(_valueAt(d.localPosition.dx)),
-          onHorizontalDragStart: change == null
-              ? null
-              : (d) => setState(() => _preview = _valueAt(d.localPosition.dx)),
-          onHorizontalDragUpdate: change == null
-              ? null
-              : (d) => setState(() => _preview = _valueAt(d.localPosition.dx)),
-          onHorizontalDragEnd: change == null
-              ? null
-              : (_) {
-                  final rating = _preview;
-                  if (rating != null) _commit(rating);
-                },
-          onHorizontalDragCancel: () => setState(() => _preview = null),
-          child: SizedBox(
-            width: RatingControl._starWidth * 5,
-            height: RatingControl._height,
-            child: Stack(
-              children: [
-                Row(
-                  children: [
-                    for (var star = 0; star < 5; star++)
-                      SizedBox(
-                        width: RatingControl._starWidth,
-                        child: Center(child: _icon(shown, star)),
-                      ),
-                  ],
-                ),
-                // One labelled zone per half star for screen readers.
-                Row(
-                  children: [
-                    for (var half = 1; half <= 10; half++)
-                      Expanded(
-                        child: Semantics(
-                          label: '${(half / 2).toStringAsFixed(1)} stars',
-                          button: change != null,
-                          onTap: change == null ? null : () => change(half / 2),
-                          child: const SizedBox.expand(),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: GestureDetector(
+            key: const ValueKey('rating-bar'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: change == null
+                ? null
+                : (d) => _commit(_valueAt(d.localPosition.dx)),
+            onHorizontalDragStart: change == null
+                ? null
+                : (d) =>
+                      setState(() => _preview = _valueAt(d.localPosition.dx)),
+            onHorizontalDragUpdate: change == null
+                ? null
+                : (d) =>
+                      setState(() => _preview = _valueAt(d.localPosition.dx)),
+            onHorizontalDragEnd: change == null
+                ? null
+                : (_) {
+                    final rating = _preview;
+                    if (rating != null) _commit(rating);
+                  },
+            onHorizontalDragCancel: () => setState(() => _preview = null),
+            child: SizedBox(
+              width: RatingControl._starWidth * 5,
+              height: RatingControl._height,
+              child: Stack(
+                children: [
+                  Row(
+                    children: [
+                      for (var star = 0; star < 5; star++)
+                        SizedBox(
+                          width: RatingControl._starWidth,
+                          child: Center(child: _icon(shown, star)),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  // One labelled zone per half star for screen readers.
+                  Row(
+                    children: [
+                      for (var half = 1; half <= 10; half++)
+                        Expanded(
+                          child: Semantics(
+                            label: l10n.ratingStars(
+                              (half / 2).toStringAsFixed(1),
+                            ),
+                            button: change != null,
+                            onTap: change == null
+                                ? null
+                                : () => change(half / 2),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -42,6 +42,9 @@ void main() {
       ValueChanged<double> onChanged,
     ) => tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
         home: Scaffold(
           body: RatingControl(value: value, onChanged: onChanged),
         ),

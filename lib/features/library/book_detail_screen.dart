@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:openreads/core/helpers/maybe_read.dart';
 import 'package:openreads/core/helpers/price.dart';
 import 'package:openreads/core/helpers/rating.dart';
@@ -12,6 +13,11 @@ import 'package:openreads/data/cover/spine_color_service.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/enums.dart';
 import 'package:openreads/domain/repositories/book_repository.dart';
+import 'package:openreads/domain/models/location_path.dart';
+import 'package:openreads/domain/repositories/lending_repository.dart';
+import 'package:openreads/domain/repositories/location_repository.dart';
+import 'package:openreads/domain/repositories/series_repository.dart';
+import 'package:openreads/features/common/format_date.dart';
 import 'package:openreads/features/lending/lending_cubit.dart';
 import 'package:openreads/domain/models/reading_stats.dart';
 import 'package:openreads/domain/models/shelf_partition.dart';
@@ -48,7 +54,16 @@ class BookDetailScreen extends StatefulWidget {
   /// passes a callback instead so the library list stays on screen.
   final VoidCallback? onDeleted;
 
-  const BookDetailScreen({super.key, required this.bookId, this.onDeleted});
+  /// The book as the list next to this page has it. A change there, e.g. a
+  /// bulk edit, reloads the page.
+  final Book? listed;
+
+  const BookDetailScreen({
+    super.key,
+    required this.bookId,
+    this.onDeleted,
+    this.listed,
+  });
 
   @override
   State<BookDetailScreen> createState() => _BookDetailScreenState();
@@ -67,12 +82,24 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
   int? _coverColor;
 
+  /// Its own per page: another book's page may be open on top of this one.
+  late final LendingCubit _lending;
+  String? _locationLabel;
+  String? _seriesName;
+
   @override
   void initState() {
     super.initState();
     _sessions = context.read<ReadingRepository>().watchSessions(widget.bookId);
     _load();
-    context.read<LendingCubit>().watch(widget.bookId);
+    _lending = LendingCubit(context.read<LendingRepository>())
+      ..watch(widget.bookId);
+  }
+
+  @override
+  void didUpdateWidget(BookDetailScreen old) {
+    super.didUpdateWidget(old);
+    if (old.listed != widget.listed) _load();
   }
 
   Future<void> _load() async {
@@ -87,8 +114,21 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     final slipcase = parentId == null
         ? null
         : await repository.getBook(parentId);
+    final locations = book?.locationId == null || !mounted
+        ? const <Location>[]
+        : await context.read<LocationRepository>().getLocations();
+    final series = book?.seriesId == null || !mounted
+        ? const <Series>[]
+        : await _optional<SeriesRepository>()?.getAll() ?? const <Series>[];
     if (!mounted) return;
     setState(() {
+      _locationLabel = locationPaths(
+        locations,
+      ).where((l) => l.id == book?.locationId).firstOrNull?.label;
+      _seriesName = series
+          .where((s) => s.id == book?.seriesId)
+          .firstOrNull
+          ?.name;
       _book = book;
       _volumes = [
         for (final v in allVolumes)
@@ -124,9 +164,14 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
     Book book, {
     bool searchOnline = false,
   }) async {
-    await Navigator.of(context).push(
+    final navigator = Navigator.of(context);
+    // The shown book can be outdated, e.g. by a cover loaded meanwhile.
+    final current = await context.read<BookRepository>().getBook(book.id);
+    if (!mounted) return;
+    await navigator.push(
       MaterialPageRoute(
-        builder: (_) => AddBookScreen(book: book, searchOnline: searchOnline),
+        builder: (_) =>
+            AddBookScreen(book: current ?? book, searchOnline: searchOnline),
       ),
     );
     await _load();
@@ -269,6 +314,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _lending.close();
     super.dispose();
   }
 
@@ -282,43 +328,46 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
         context.maybeWatch<SettingsCubit>()?.state.bookPageStyle ??
         BookPageStyle.glass;
     final glass = style == BookPageStyle.glass;
-    return Theme(
-      data: bookPageTheme(Theme.of(context), style),
-      child: Builder(
-        builder: (context) {
-          final scheme = Theme.of(context).colorScheme;
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              gradient: glass
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: const Alignment(0, 0.4),
-                      colors: [
-                        glassTint(
-                          Color(
-                            _coverColor ?? placeholderSpineColor(book.title),
+    return BlocProvider.value(
+      value: _lending,
+      child: Theme(
+        data: bookPageTheme(Theme.of(context), style),
+        child: Builder(
+          builder: (context) {
+            final scheme = Theme.of(context).colorScheme;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                gradient: glass
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: const Alignment(0, 0.4),
+                        colors: [
+                          glassTint(
+                            Color(
+                              _coverColor ?? placeholderSpineColor(book.title),
+                            ),
+                            scheme,
                           ),
-                          scheme,
-                        ),
-                        scheme.surface,
-                      ],
-                    )
-                  : null,
-            ),
-            child: Scaffold(
-              extendBodyBehindAppBar: glass,
-              appBar: _appBar(context, book),
-              body: Builder(
-                builder: (context) => _body(
-                  context,
-                  book,
-                  parallax: glass && !MediaQuery.disableAnimationsOf(context),
+                          scheme.surface,
+                        ],
+                      )
+                    : null,
+              ),
+              child: Scaffold(
+                extendBodyBehindAppBar: glass,
+                appBar: _appBar(context, book),
+                body: Builder(
+                  builder: (context) => _body(
+                    context,
+                    book,
+                    parallax: glass && !MediaQuery.disableAnimationsOf(context),
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -438,17 +487,23 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                       Expanded(
                         child: Text(l10n.statusLabel, style: text.titleSmall),
                       ),
-                      DropdownButton<BookStatus>(
-                        value: book.status,
-                        underline: const SizedBox.shrink(),
-                        items: [
-                          for (final s in BookStatus.values)
-                            DropdownMenuItem(
-                              value: s,
-                              child: Text(statusLabel(l10n, s)),
-                            ),
-                        ],
-                        onChanged: (s) => _setStatus(book, s),
+                      Expanded(
+                        flex: 2,
+                        child: DropdownButton<BookStatus>(
+                          value: book.status,
+                          isExpanded: true,
+                          alignment: AlignmentDirectional.centerEnd,
+                          underline: const SizedBox.shrink(),
+                          items: [
+                            for (final s in BookStatus.values)
+                              DropdownMenuItem(
+                                value: s,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Text(statusLabel(l10n, s)),
+                              ),
+                          ],
+                          onChanged: (s) => _setStatus(book, s),
+                        ),
                       ),
                     ],
                   ),
@@ -511,6 +566,8 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               stream: _sessions,
               builder: (context, snapshot) => _MetadataTable(
                 book: book,
+                location: _locationLabel,
+                series: _seriesName,
                 reading: ReadingSummary.compute(
                   snapshot.data ?? const <ReadingSession>[],
                   manualSeconds: book.readingSeconds ?? 0,
@@ -835,7 +892,9 @@ class _ReadingTile extends StatelessWidget {
         leading: const Icon(Icons.auto_stories),
         title: Text(l10n.readingTitle),
         subtitle: Text(
-          hasTotal
+          book.status == BookStatus.read && book.currentPage == 0
+              ? statusLabel(l10n, book.status)
+              : hasTotal
               ? l10n.pageOfTotal(book.currentPage, total)
               : l10n.pageOnly(book.currentPage),
         ),
@@ -934,10 +993,23 @@ class _NotesTile extends StatelessWidget {
 class _MetadataTable extends StatelessWidget {
   final Book book;
   final ReadingSummary reading;
-  const _MetadataTable({required this.book, required this.reading});
+  final String? location;
+  final String? series;
+  const _MetadataTable({
+    required this.book,
+    required this.reading,
+    this.location,
+    this.series,
+  });
 
-  static String _date(BuildContext context, DateTime date) =>
-      MaterialLocalizations.of(context).formatMediumDate(date);
+  /// "Name, volume 2"; the volume alone when the series has no name.
+  String? _series(AppLocalizations l10n, String locale) {
+    final volume = book.seriesVolume;
+    if (volume == null) return series;
+    final number = NumberFormat.decimalPattern(locale).format(volume);
+    final name = series;
+    return name == null ? number : l10n.seriesVolumeValue(name, number);
+  }
 
   static String _time(AppLocalizations l10n, Duration time) =>
       time <= Duration.zero
@@ -950,8 +1022,12 @@ class _MetadataTable extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final price = book.priceCents;
     final started = reading.startedAt;
-    final finished = reading.finishedAt;
+    // Set to "read" without a session: the date is on the book.
+    final finished =
+        reading.finishedAt ??
+        (book.status == BookStatus.read ? book.finishedAt : null);
     final rows = <(String, String?, _Open?)>[
+      (l10n.fieldLocation, location, null),
       // One ISBN is enough for the reader; both numbers stay in the data.
       (l10n.fieldIsbn, book.isbn13 ?? book.isbn10, null),
       (l10n.genreLabel, book.genre, null),
@@ -982,7 +1058,11 @@ class _MetadataTable extends StatelessWidget {
         book.format == null ? null : formatLabel(l10n, book.format!),
         null,
       ),
-      (l10n.seriesVolumeLabel, book.seriesVolume?.toString(), null),
+      (
+        series == null ? l10n.seriesVolumeLabel : l10n.seriesLabel,
+        _series(l10n, locale),
+        null,
+      ),
       (l10n.olidLabel, book.olid, null),
       (
         l10n.priceLabel,
@@ -991,7 +1071,7 @@ class _MetadataTable extends StatelessWidget {
       ),
       (
         l10n.receivedAtLabel,
-        book.receivedAt == null ? null : _date(context, book.receivedAt!),
+        book.receivedAt == null ? null : formatDate(context, book.receivedAt!),
         null,
       ),
       (
@@ -1001,16 +1081,16 @@ class _MetadataTable extends StatelessWidget {
             : receivedAsLabel(l10n, book.receivedAs!),
         null,
       ),
-      (l10n.dateAddedLabel, _date(context, book.createdAt), null),
-      (l10n.dateModifiedLabel, _date(context, book.updatedAt), null),
+      (l10n.dateAddedLabel, formatDate(context, book.createdAt), null),
+      (l10n.dateModifiedLabel, formatDate(context, book.updatedAt), null),
       (
         l10n.readingStartedLabel,
-        started == null ? null : _date(context, started),
+        started == null ? null : formatDate(context, started),
         null,
       ),
       (
         l10n.readingFinishedLabel,
-        finished == null ? null : _date(context, finished),
+        finished == null ? null : formatDate(context, finished),
         null,
       ),
       // The period (when it was read) and the time (how long actually) differ.
@@ -1125,7 +1205,6 @@ class _LendingHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dates = MaterialLocalizations.of(context);
     return StreamBuilder<List<LendingData>>(
       stream: context.read<LendingCubit>().history(bookId),
       builder: (context, snapshot) {
@@ -1149,8 +1228,8 @@ class _LendingHistory extends StatelessWidget {
                   dense: true,
                   title: Text(l.borrowerName),
                   subtitle: Text(
-                    '${dates.formatMediumDate(l.lentAt)} – '
-                    '${dates.formatMediumDate(l.returnedAt!)}',
+                    '${formatDate(context, l.lentAt)} – '
+                    '${formatDate(context, l.returnedAt!)}',
                   ),
                 ),
             ],
