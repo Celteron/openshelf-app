@@ -165,7 +165,7 @@ class ScannerCubit extends Cubit<ScannerState> {
 
     if (current.lookupOnly) return _lookUp(isbn13, scan);
 
-    if (current.staged.any((s) => s.isbn13 == isbn13)) return;
+    if (_isStaged(current, isbn13)) return;
 
     final owned = await _bookRepository.isbnExists(isbn13);
     if (owned) {
@@ -174,7 +174,9 @@ class ScannerCubit extends Cubit<ScannerState> {
       final verdict = await _ownership?.check(isbn13);
       _emitActive(
         (s) => s.copyWith(
-          staged: [...s.staged, StagedBook(isbn13, duplicate: true)],
+          staged: _isStaged(s, isbn13)
+              ? s.staged
+              : [...s.staged, StagedBook(isbn13, duplicate: true)],
           // `null` keeps the card the newer scan already shows.
           verdict: scan == _latestScan ? verdict : null,
         ),
@@ -182,6 +184,9 @@ class ScannerCubit extends Cubit<ScannerState> {
       return;
     }
 
+    // The same barcode may have been read again while the check ran.
+    final now = state;
+    if (now is! ScannerActive || _isStaged(now, isbn13)) return;
     _emitActive(
       (s) => s.copyWith(
         staged: [...s.staged, StagedBook(isbn13)],
@@ -190,6 +195,9 @@ class ScannerCubit extends Cubit<ScannerState> {
     );
     await _lookUpInto(isbn13);
   }
+
+  static bool _isStaged(ScannerActive state, String isbn13) =>
+      state.staged.any((s) => s.isbn13 == isbn13);
 
   Future<void> _lookUpInto(String isbn13) async {
     final result = await _lookupQueue.enqueue(BookMetadata(isbn13: isbn13));
@@ -441,9 +449,16 @@ class ScannerCubit extends Cubit<ScannerState> {
       return;
     }
 
+    final saved = {for (final s in current.staged) s.isbn13};
+    final now = state;
     emit(
       ScannerActive(
-        staged: const [],
+        // What was scanned while saving belongs to the next batch.
+        staged: [
+          if (now is ScannerActive)
+            for (final s in now.staged)
+              if (!saved.contains(s.isbn13)) s,
+        ],
         shared: shared,
         lookupOnly: current.lookupOnly,
       ),
