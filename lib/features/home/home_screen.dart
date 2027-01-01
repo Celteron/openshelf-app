@@ -347,7 +347,7 @@ class _PinnedStats extends StatelessWidget {
   }
 }
 
-/// The yearly goal from the statistics, when the app provides them.
+/// This year's goal, whatever year the statistics tab shows.
 class _HomeGoal extends StatelessWidget {
   const _HomeGoal();
 
@@ -358,9 +358,9 @@ class _HomeGoal extends StatelessWidget {
     return BlocBuilder<StatisticsCubit, StatisticsState>(
       bloc: cubit,
       builder: (context, state) => switch (state) {
-        StatisticsLoaded(:final statistics) => Padding(
+        StatisticsLoaded(:final currentGoal) => Padding(
           padding: const EdgeInsets.only(top: 16),
-          child: GoalCard(goal: statistics.goal),
+          child: GoalCard(goal: currentGoal, year: cubit.currentYear),
         ),
         _ => const SizedBox.shrink(),
       },

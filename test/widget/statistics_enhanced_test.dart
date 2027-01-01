@@ -31,7 +31,7 @@ class FakeStatsCubit extends StatisticsCubit {
   void selectYear(int? year) => selected.add(year);
 
   @override
-  Future<void> setGoal(int targetBooks, {int? targetPages}) async =>
+  Future<void> setGoal(int targetBooks, {int? targetPages, int? year}) async =>
       goals.add((targetBooks, targetPages));
 }
 

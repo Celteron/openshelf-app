@@ -23,12 +23,23 @@ class StatisticsLoading extends StatisticsState {
 
 class StatisticsLoaded extends StatisticsState {
   final BookStatistics statistics;
-  const StatisticsLoaded(this.statistics);
+
+  /// The goal of the running year, whatever year is selected.
+  final GoalProgress? currentGoal;
+  const StatisticsLoaded(this.statistics, {this.currentGoal});
 }
 
 class StatisticsError extends StatisticsState {
   const StatisticsError();
 }
+
+typedef _Input = ({
+  int? year,
+  List<Book> books,
+  ReadingGoal? goal,
+  ReadingGoal? currentGoal,
+  List<ReadingSession> sessions,
+});
 
 /// Computes collection metrics reactively: every book, goal or reading
 /// session change recomputes the aggregate (spec §6.5, Phase 2 FR-P2-08).
@@ -61,6 +72,8 @@ class StatisticsCubit extends Cubit<StatisticsState> {
   /// current one.
   int get goalYear => _year.value ?? _now().year;
 
+  int get currentYear => _now().year;
+
   /// The selected year, or `null` for all years.
   int? get selectedYear => _year.value;
 
@@ -77,28 +90,46 @@ class StatisticsCubit extends Cubit<StatisticsState> {
         .distinct()
         .switchMap(
           (year) =>
-              Rx.combineLatest3<
+              Rx.combineLatest4<
                 List<Book>,
                 ReadingGoal?,
+                ReadingGoal?,
                 List<ReadingSession>,
-                (int?, List<Book>, ReadingGoal?, List<ReadingSession>)
+                _Input
               >(
                 _bookRepository.watchBooks(),
-                _goalRepository?.watchGoal(year ?? _now().year) ??
-                    Stream.value(null),
+                _watchGoal(year ?? currentYear),
+                _watchGoal(currentYear),
                 sessions,
-                (books, goal, sessions) => (year, books, goal, sessions),
+                (books, goal, currentGoal, sessions) => (
+                  year: year,
+                  books: books,
+                  goal: goal,
+                  currentGoal: currentGoal,
+                  sessions: sessions,
+                ),
               ),
         )
         .asyncMap(_compute)
         .listen(emit, onError: (_) => emit(const StatisticsError()));
   }
 
-  Future<StatisticsState> _compute(
-    (int?, List<Book>, ReadingGoal?, List<ReadingSession>) input,
-  ) async {
+  Stream<ReadingGoal?> _watchGoal(int year) =>
+      _goalRepository?.watchGoal(year) ?? Stream.value(null);
+
+  GoalProgress? _progress(ReadingGoal? goal, List<Book> books) => goal == null
+      ? null
+      : GoalProgress.compute(
+          year: goal.year,
+          target: goal.targetBooks,
+          targetPages: goal.targetPages,
+          books: books,
+          now: _now(),
+        );
+
+  Future<StatisticsState> _compute(_Input input) async {
     try {
-      final (year, books, goal, allSessions) = input;
+      final (:year, :books, :goal, :currentGoal, sessions: allSessions) = input;
       // Sessions of the books in scope only (all books, or the year's).
       final scopeIds = year == null
           ? null
@@ -119,15 +150,7 @@ class StatisticsCubit extends Cubit<StatisticsState> {
         BookStatistics.compute(
           books,
           locations,
-          goal: goal == null
-              ? null
-              : GoalProgress.compute(
-                  year: goal.year,
-                  target: goal.targetBooks,
-                  targetPages: goal.targetPages,
-                  books: books,
-                  now: _now(),
-                ),
+          goal: _progress(goal, books),
           reading: ReadingStats.compute(
             sessions,
             manualSeconds: [
@@ -140,22 +163,24 @@ class StatisticsCubit extends Cubit<StatisticsState> {
           sessions: sessions,
           now: _now(),
         ),
+        currentGoal: _progress(currentGoal, books),
       );
     } catch (_) {
       return const StatisticsError();
     }
   }
 
-  Future<void> setGoal(int targetBooks, {int? targetPages}) =>
+  /// Sets the goal of [year], by default the one the statistics show.
+  Future<void> setGoal(int targetBooks, {int? targetPages, int? year}) =>
       _goalRepository?.setGoal(
-        goalYear,
+        year ?? goalYear,
         targetBooks,
         targetPages: targetPages,
       ) ??
       Future.value();
 
-  Future<void> clearGoal() =>
-      _goalRepository?.clearGoal(goalYear) ?? Future.value();
+  Future<void> clearGoal({int? year}) =>
+      _goalRepository?.clearGoal(year ?? goalYear) ?? Future.value();
 
   @override
   Future<void> close() async {
