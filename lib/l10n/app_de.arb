@@ -1145,5 +1145,53 @@
   "statMenu": "Statistik-Menü",
   "showMore": "Mehr anzeigen",
   "showLess": "Weniger anzeigen",
-  "publisherBooks": "Bücher dieses Verlags"
+  "publisherBooks": "Bücher dieses Verlags",
+  "selectBookHint": "Wähle links ein Buch aus",
+  "clearSearch": "Suche leeren",
+  "titleRequired": "Bitte einen Titel eingeben",
+  "isbnTaken": "Diese ISBN gibt es schon in deiner Bibliothek oder im Papierkorb",
+  "startAfterEnd": "Der Lesebeginn liegt nach dem Leseende",
+  "discardTitle": "Änderungen verwerfen?",
+  "discardBody": "Deine Eingaben sind noch nicht gespeichert.",
+  "discard": "Verwerfen",
+  "keepEditing": "Weiter bearbeiten",
+  "seriesLabel": "Reihe",
+  "readingRunning": "Läuft gerade",
+  "reachedPageTitle": "Bis zu welcher Seite hast du gelesen?",
+  "deleteSessionTitle": "Sitzung löschen?",
+  "deleteNoteTitle": "Eintrag löschen?",
+  "deleteForeverHint": "Das lässt sich nicht rückgängig machen.",
+  "endBeforeStart": "Liegt vor der Startseite",
+  "rename": "Umbenennen",
+  "addLocation": "Ort hinzufügen",
+  "locationRoom": "Raum",
+  "locationShelf": "Regal",
+  "locationCompartment": "Fach",
+  "seriesVolumeValue": "{series}, Band {volume}",
+  "@seriesVolumeValue": {
+    "placeholders": {
+      "series": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "addLocationIn": "Ort in {name} hinzufügen",
+  "@addLocationIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingStars": "{value} Sterne",
+  "@ratingStars": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -860,5 +860,53 @@
   "statMenu": "Statistic menu",
   "showMore": "Show more",
   "showLess": "Show less",
-  "publisherBooks": "Books from this publisher"
+  "publisherBooks": "Books from this publisher",
+  "selectBookHint": "Pick a book on the left",
+  "clearSearch": "Clear search",
+  "titleRequired": "Please enter a title",
+  "isbnTaken": "This ISBN is already in your library or in the trash",
+  "startAfterEnd": "Reading started after it finished",
+  "discardTitle": "Discard changes?",
+  "discardBody": "What you entered is not saved yet.",
+  "discard": "Discard",
+  "keepEditing": "Keep editing",
+  "seriesLabel": "Series",
+  "readingRunning": "Running",
+  "reachedPageTitle": "Which page did you reach?",
+  "deleteSessionTitle": "Delete session?",
+  "deleteNoteTitle": "Delete entry?",
+  "deleteForeverHint": "This cannot be undone.",
+  "endBeforeStart": "Is before the start page",
+  "rename": "Rename",
+  "addLocation": "Add location",
+  "locationRoom": "Room",
+  "locationShelf": "Shelf",
+  "locationCompartment": "Compartment",
+  "seriesVolumeValue": "{series}, volume {volume}",
+  "@seriesVolumeValue": {
+    "placeholders": {
+      "series": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "addLocationIn": "Add location in {name}",
+  "@addLocationIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingStars": "{value} stars",
+  "@ratingStars": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

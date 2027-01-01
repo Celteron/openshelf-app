@@ -2071,4 +2071,83 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get publisherBooks => 'Bücher dieses Verlags';
+
+  @override
+  String get selectBookHint => 'Wähle links ein Buch aus';
+
+  @override
+  String get clearSearch => 'Suche leeren';
+
+  @override
+  String get titleRequired => 'Bitte einen Titel eingeben';
+
+  @override
+  String get isbnTaken =>
+      'Diese ISBN gibt es schon in deiner Bibliothek oder im Papierkorb';
+
+  @override
+  String get startAfterEnd => 'Der Lesebeginn liegt nach dem Leseende';
+
+  @override
+  String get discardTitle => 'Änderungen verwerfen?';
+
+  @override
+  String get discardBody => 'Deine Eingaben sind noch nicht gespeichert.';
+
+  @override
+  String get discard => 'Verwerfen';
+
+  @override
+  String get keepEditing => 'Weiter bearbeiten';
+
+  @override
+  String get seriesLabel => 'Reihe';
+
+  @override
+  String get readingRunning => 'Läuft gerade';
+
+  @override
+  String get reachedPageTitle => 'Bis zu welcher Seite hast du gelesen?';
+
+  @override
+  String get deleteSessionTitle => 'Sitzung löschen?';
+
+  @override
+  String get deleteNoteTitle => 'Eintrag löschen?';
+
+  @override
+  String get deleteForeverHint => 'Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get endBeforeStart => 'Liegt vor der Startseite';
+
+  @override
+  String get rename => 'Umbenennen';
+
+  @override
+  String get addLocation => 'Ort hinzufügen';
+
+  @override
+  String get locationRoom => 'Raum';
+
+  @override
+  String get locationShelf => 'Regal';
+
+  @override
+  String get locationCompartment => 'Fach';
+
+  @override
+  String seriesVolumeValue(String series, String volume) {
+    return '$series, Band $volume';
+  }
+
+  @override
+  String addLocationIn(String name) {
+    return 'Ort in $name hinzufügen';
+  }
+
+  @override
+  String ratingStars(String value) {
+    return '$value Sterne';
+  }
 }
