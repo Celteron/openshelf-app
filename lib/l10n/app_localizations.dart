@@ -3421,6 +3421,150 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Bücher dieses Verlags'**
   String get publisherBooks;
+
+  /// No description provided for @selectBookHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle links ein Buch aus'**
+  String get selectBookHint;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche leeren'**
+  String get clearSearch;
+
+  /// No description provided for @titleRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Titel eingeben'**
+  String get titleRequired;
+
+  /// No description provided for @isbnTaken.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese ISBN gibt es schon in deiner Bibliothek oder im Papierkorb'**
+  String get isbnTaken;
+
+  /// No description provided for @startAfterEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Lesebeginn liegt nach dem Leseende'**
+  String get startAfterEnd;
+
+  /// No description provided for @discardTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Änderungen verwerfen?'**
+  String get discardTitle;
+
+  /// No description provided for @discardBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Eingaben sind noch nicht gespeichert.'**
+  String get discardBody;
+
+  /// No description provided for @discard.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get discard;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter bearbeiten'**
+  String get keepEditing;
+
+  /// No description provided for @seriesLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Reihe'**
+  String get seriesLabel;
+
+  /// No description provided for @readingRunning.
+  ///
+  /// In de, this message translates to:
+  /// **'Läuft gerade'**
+  String get readingRunning;
+
+  /// No description provided for @reachedPageTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis zu welcher Seite hast du gelesen?'**
+  String get reachedPageTitle;
+
+  /// No description provided for @deleteSessionTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sitzung löschen?'**
+  String get deleteSessionTitle;
+
+  /// No description provided for @deleteNoteTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Eintrag löschen?'**
+  String get deleteNoteTitle;
+
+  /// No description provided for @deleteForeverHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Das lässt sich nicht rückgängig machen.'**
+  String get deleteForeverHint;
+
+  /// No description provided for @endBeforeStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Liegt vor der Startseite'**
+  String get endBeforeStart;
+
+  /// No description provided for @rename.
+  ///
+  /// In de, this message translates to:
+  /// **'Umbenennen'**
+  String get rename;
+
+  /// No description provided for @addLocation.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort hinzufügen'**
+  String get addLocation;
+
+  /// No description provided for @locationRoom.
+  ///
+  /// In de, this message translates to:
+  /// **'Raum'**
+  String get locationRoom;
+
+  /// No description provided for @locationShelf.
+  ///
+  /// In de, this message translates to:
+  /// **'Regal'**
+  String get locationShelf;
+
+  /// No description provided for @locationCompartment.
+  ///
+  /// In de, this message translates to:
+  /// **'Fach'**
+  String get locationCompartment;
+
+  /// No description provided for @seriesVolumeValue.
+  ///
+  /// In de, this message translates to:
+  /// **'{series}, Band {volume}'**
+  String seriesVolumeValue(String series, String volume);
+
+  /// No description provided for @addLocationIn.
+  ///
+  /// In de, this message translates to:
+  /// **'Ort in {name} hinzufügen'**
+  String addLocationIn(String name);
+
+  /// No description provided for @ratingStars.
+  ///
+  /// In de, this message translates to:
+  /// **'{value} Sterne'**
+  String ratingStars(String value);
 }
 
 class _AppLocalizationsDelegate

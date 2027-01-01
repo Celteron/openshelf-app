@@ -2066,4 +2066,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publisherBooks => 'Books from this publisher';
+
+  @override
+  String get selectBookHint => 'Pick a book on the left';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get titleRequired => 'Please enter a title';
+
+  @override
+  String get isbnTaken =>
+      'This ISBN is already in your library or in the trash';
+
+  @override
+  String get startAfterEnd => 'Reading started after it finished';
+
+  @override
+  String get discardTitle => 'Discard changes?';
+
+  @override
+  String get discardBody => 'What you entered is not saved yet.';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get seriesLabel => 'Series';
+
+  @override
+  String get readingRunning => 'Running';
+
+  @override
+  String get reachedPageTitle => 'Which page did you reach?';
+
+  @override
+  String get deleteSessionTitle => 'Delete session?';
+
+  @override
+  String get deleteNoteTitle => 'Delete entry?';
+
+  @override
+  String get deleteForeverHint => 'This cannot be undone.';
+
+  @override
+  String get endBeforeStart => 'Is before the start page';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get addLocation => 'Add location';
+
+  @override
+  String get locationRoom => 'Room';
+
+  @override
+  String get locationShelf => 'Shelf';
+
+  @override
+  String get locationCompartment => 'Compartment';
+
+  @override
+  String seriesVolumeValue(String series, String volume) {
+    return '$series, volume $volume';
+  }
+
+  @override
+  String addLocationIn(String name) {
+    return 'Add location in $name';
+  }
+
+  @override
+  String ratingStars(String value) {
+    return '$value stars';
+  }
 }
