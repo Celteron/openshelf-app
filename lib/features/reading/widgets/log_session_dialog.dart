@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:openreads/features/common/format_date.dart';
 import 'package:openreads/l10n/app_localizations.dart';
 
 /// A reading entered by hand.
@@ -46,7 +48,8 @@ class _LogSessionDialogState extends State<LogSessionDialog> {
   DateTime _date = DateTime.now();
   DateTime? _endDate;
   bool _durationInvalid = false;
-  bool _pageInvalid = false;
+  bool _startInvalid = false;
+  bool _endInvalid = false;
 
   @override
   void dispose() {
@@ -98,9 +101,12 @@ class _LogSessionDialogState extends State<LogSessionDialog> {
     final end = endText.isEmpty ? start : int.tryParse(endText);
     setState(() {
       _durationInvalid = duration == null;
-      _pageInvalid = start == null || end == null;
+      _startInvalid = start == null;
+      _endInvalid = start != null && (end == null || end < start);
     });
-    if (duration == null || start == null || end == null) return;
+    if (duration == null || start == null || end == null || end < start) {
+      return;
+    }
 
     final now = DateTime.now();
     final endDate = _endDate;
@@ -133,7 +139,6 @@ class _LogSessionDialogState extends State<LogSessionDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final dates = MaterialLocalizations.of(context);
     return AlertDialog(
       title: Text(l10n.logSession),
       content: SingleChildScrollView(
@@ -144,7 +149,7 @@ class _LogSessionDialogState extends State<LogSessionDialog> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event),
               title: Text(l10n.sessionDate),
-              subtitle: Text(dates.formatMediumDate(_date)),
+              subtitle: Text(formatDate(context, _date)),
               onTap: _pickDate,
             ),
             ListTile(
@@ -155,7 +160,7 @@ class _LogSessionDialogState extends State<LogSessionDialog> {
               subtitle: Text(
                 _endDate == null
                     ? l10n.sessionEndDateHint
-                    : dates.formatMediumDate(_endDate!),
+                    : formatDate(context, _endDate!),
               ),
               trailing: _endDate == null
                   ? null
@@ -210,17 +215,20 @@ class _LogSessionDialogState extends State<LogSessionDialog> {
             TextField(
               controller: _start,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 labelText: l10n.sessionStartPage,
-                errorText: _pageInvalid ? l10n.enterPositiveNumber : null,
+                errorText: _startInvalid ? l10n.enterPositiveNumber : null,
               ),
             ),
             TextField(
               key: const ValueKey('session-end-page'),
               controller: _end,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 labelText: l10n.sessionEndPageOptional,
+                errorText: _endInvalid ? l10n.endBeforeStart : null,
               ),
             ),
           ],

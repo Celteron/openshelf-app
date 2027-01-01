@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/reading_stats.dart';
 import 'package:openreads/domain/repositories/book_repository.dart';
 import 'package:openreads/domain/repositories/reading_repository.dart';
 import 'package:openreads/domain/services/reading_tracker_service.dart';
+import 'package:openreads/features/common/confirm_delete.dart';
+import 'package:openreads/features/common/format_date.dart';
 import 'package:openreads/features/common/format_duration.dart';
 import 'package:openreads/features/reading/reading_cubit.dart';
 import 'package:openreads/features/reading/widgets/log_session_dialog.dart';
@@ -123,7 +126,7 @@ class _ReadingViewState extends State<_ReadingView> {
                           label: Text(l10n.readingStart),
                         )
                       : FilledButton.tonalIcon(
-                          onPressed: () => cubit.stop(endPage: _enteredPage),
+                          onPressed: () => _stop(cubit, state.book),
                           icon: const Icon(Icons.stop),
                           label: Text(l10n.readingStop),
                         ),
@@ -159,10 +162,31 @@ class _ReadingViewState extends State<_ReadingView> {
           for (final session in state.sessions)
             _SessionTile(
               session: session,
-              onDelete: () => cubit.deleteSession(session.id),
+              onDelete: () async {
+                final confirmed = await confirmDelete(
+                  context,
+                  l10n.deleteSessionTitle,
+                );
+                if (confirmed) await cubit.deleteSession(session.id);
+              },
             ),
       ],
     );
+  }
+
+  /// A session without the page reached has no pages and no speed, so the
+  /// page is asked for, unless it was typed already. Dismissing keeps the
+  /// timer running.
+  Future<void> _stop(ReadingCubit cubit, Book book) async {
+    final entered = _enteredPage;
+    if (entered != null && entered != book.currentPage) {
+      return cubit.stop(endPage: entered);
+    }
+    final page = await showDialog<int>(
+      context: context,
+      builder: (_) => _ReachedPageDialog(page: book.currentPage),
+    );
+    if (page != null) await cubit.stop(endPage: page);
   }
 
   Future<void> _logSession(BuildContext context, Book book) async {
@@ -182,7 +206,59 @@ class _ReadingViewState extends State<_ReadingView> {
   }
 }
 
-class _ProgressCard extends StatelessWidget {
+class _ReachedPageDialog extends StatefulWidget {
+  final int page;
+  const _ReachedPageDialog({required this.page});
+
+  @override
+  State<_ReachedPageDialog> createState() => _ReachedPageDialogState();
+}
+
+class _ReachedPageDialogState extends State<_ReachedPageDialog> {
+  late final _page = TextEditingController(text: '${widget.page}')
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: '${widget.page}'.length,
+    );
+
+  @override
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
+
+  void _save() =>
+      Navigator.pop(context, int.tryParse(_page.text) ?? widget.page);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.reachedPageTitle),
+      content: TextField(
+        key: const ValueKey('reached-page'),
+        controller: _page,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onSubmitted: (_) => _save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, widget.page),
+          child: Text(l10n.skip),
+        ),
+        FilledButton(
+          key: const ValueKey('reached-page-save'),
+          onPressed: _save,
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProgressCard extends StatefulWidget {
   final Book book;
   final TextEditingController controller;
   final VoidCallback onSave;
@@ -196,13 +272,24 @@ class _ProgressCard extends StatelessWidget {
   });
 
   @override
+  State<_ProgressCard> createState() => _ProgressCardState();
+}
+
+class _ProgressCardState extends State<_ProgressCard> {
+  /// The page under a finger that is still dragging; not saved yet.
+  int? _dragged;
+
+  @override
   Widget build(BuildContext context) {
+    final _ProgressCard(:book, :controller, :onSave, :onSlide) = widget;
     final l10n = AppLocalizations.of(context);
     final total = book.pageCount;
     final hasTotal = total != null && total > 0;
-    final page = hasTotal
-        ? book.currentPage.clamp(0, total).toInt()
-        : book.currentPage;
+    final page =
+        _dragged ??
+        (hasTotal
+            ? book.currentPage.clamp(0, total).toInt()
+            : book.currentPage);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -217,15 +304,17 @@ class _ProgressCard extends StatelessWidget {
             ),
             if (hasTotal) ...[
               const SizedBox(height: 8),
-              LinearProgressIndicator(value: page / total, minHeight: 8),
               Semantics(
                 label: l10n.currentPageLabel,
                 child: Slider(
                   value: page.toDouble(),
                   max: total.toDouble(),
                   divisions: total > 1 ? total : null,
-                  onChangeEnd: (v) => onSlide(v.round()),
-                  onChanged: (_) {},
+                  onChanged: (v) => setState(() => _dragged = v.round()),
+                  onChangeEnd: (v) {
+                    onSlide(v.round());
+                    setState(() => _dragged = null);
+                  },
                 ),
               ),
             ],
@@ -236,6 +325,7 @@ class _ProgressCard extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: InputDecoration(
                       labelText: l10n.currentPageLabel,
                     ),
@@ -243,12 +333,14 @@ class _ProgressCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: onSave,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(48, 48),
+                Flexible(
+                  child: FilledButton(
+                    onPressed: onSave,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: Text(l10n.savePage, textAlign: TextAlign.center),
                   ),
-                  child: Text(l10n.savePage),
                 ),
               ],
             ),
@@ -360,8 +452,11 @@ class _StatRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label), Text(value)],
+        children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: 12),
+          Flexible(child: Text(value, textAlign: TextAlign.end)),
+        ],
       ),
     );
   }
@@ -376,15 +471,13 @@ class _SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final running = session.endedAt == null;
-    final date = MaterialLocalizations.of(
-      context,
-    ).formatMediumDate(session.startedAt);
+    final date = formatDate(context, session.startedAt);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(running ? Icons.timer : Icons.menu_book),
       title: Text(date),
       subtitle: running
-          ? Text(l10n.readingStop)
+          ? Text(l10n.readingRunning)
           : Text(
               l10n.sessionPagesLine(
                 sessionPages(session),

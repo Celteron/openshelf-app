@@ -99,6 +99,14 @@ void main() {
     expect(find.text('Bitte eine Zahl größer 0 eingeben'), findsOneWidget);
   });
 
+  testWidgets('an end page before the start page is rejected', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('session-end-page')), '5');
+    await save(tester);
+    expect(result, isNull);
+    expect(find.text('Liegt vor der Startseite'), findsOneWidget);
+  });
+
   testWidgets('the end page is kept when given', (tester) async {
     await open(tester);
     await tester.enterText(
