@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -240,8 +241,8 @@ void main() {
 
       expect(
         tester
-            .widget<DropdownButton<BookFormat>>(
-              find.byType(DropdownButton<BookFormat>),
+            .widget<DropdownButton<BookFormat?>>(
+              find.byType(DropdownButton<BookFormat?>),
             )
             .value,
         BookFormat.hardcover,
@@ -874,7 +875,12 @@ void main() {
 
       expect(books.added, isEmpty);
       expect(
-        find.text('Bitte einen gültigen Preis eingeben, z. B. 12,90'),
+        find.descendant(
+          of: find.byType(TextField),
+          matching: find.text(
+            'Bitte einen gültigen Preis eingeben, z. B. 12,90',
+          ),
+        ),
         findsOneWidget,
       );
     });
@@ -932,6 +938,77 @@ void main() {
     });
   });
 
+  group('what the form does not show is kept', () {
+    final book = existing().copyWith(
+      isbn13: const Value('9783161484100'),
+      isbn10: const Value('316148410X'),
+      editedFields: const ['title'],
+    );
+
+    testWidgets('ISBN-10, unknown format and earlier edits survive a save', (
+      tester,
+    ) async {
+      await pump(tester, book: book);
+      await tester.enterText(find.widgetWithText(TextField, 'Verlag'), 'V');
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      final draft = books.updated.single.$2;
+      expect(draft.isbn10, '316148410X');
+      expect(draft.format, isNull);
+      expect(draft.editedFields, {'title', 'publisher'});
+    });
+
+    testWidgets('a lookup leaves fields the user edited alone', (tester) async {
+      await pump(
+        tester,
+        book: book,
+        aggregator: MetadataAggregatorService([_TitleOnlySource()]),
+      );
+      await tester.tap(find.byTooltip('Metadaten suchen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      final draft = books.updated.single.$2;
+      expect(draft.title, 'Bestehend');
+      expect(draft.authors, ['A'], reason: 'never edited by hand');
+    });
+  });
+
+  group('input checks', () {
+    testWidgets('a book needs a title', (tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      expect(books.added, isEmpty);
+      expect(find.text('Bitte einen Titel eingeben'), findsOneWidget);
+    });
+
+    testWidgets('a mistyped ISBN is reported, not stored', (tester) async {
+      await pump(tester);
+      await enterTitle(tester, 'Buch');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'ISBN'),
+        '9783161484109',
+      );
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      expect(books.added, isEmpty);
+      expect(find.text('Ungültige ISBN'), findsOneWidget);
+    });
+
+    testWidgets('pages and year take digits only', (tester) async {
+      await pump(tester);
+      await enterTitle(tester, 'Buch');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Seiten'),
+        '320 S.',
+      );
+      await tester.tap(find.text('Speichern'));
+      await tester.pumpAndSettle();
+      expect(books.added.single.pageCount, 320);
+    });
+  });
+
   group('a failing save', () {
     testWidgets('is reported and keeps the form open', (tester) async {
       books.failWith = StateError('no such column: genre');
@@ -964,11 +1041,8 @@ void main() {
       ];
       await pump(tester, book: existing());
 
-      final dates = MaterialLocalizations.of(
-        tester.element(find.byType(AddBookScreen)),
-      );
-      expect(find.text(dates.formatMediumDate(DateTime(2024, 3, 1))), findsOne);
-      expect(find.text(dates.formatMediumDate(DateTime(2024, 3, 8))), findsOne);
+      expect(find.text('1. März 2024'), findsOne);
+      expect(find.text('8. März 2024'), findsOne);
 
       await tester.tap(find.byKey(const ValueKey('reading-end-field')));
       await tester.pumpAndSettle();
