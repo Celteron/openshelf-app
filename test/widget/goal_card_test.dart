@@ -29,13 +29,13 @@ class FakeStatisticsCubit extends StatisticsCubit {
   void load() {}
 
   @override
-  Future<void> setGoal(int targetBooks, {int? targetPages}) async {
+  Future<void> setGoal(int targetBooks, {int? targetPages, int? year}) async {
     goals.add(targetBooks);
     pageGoals.add(targetPages);
   }
 
   @override
-  Future<void> clearGoal() async => cleared++;
+  Future<void> clearGoal({int? year}) async => cleared++;
 }
 
 BookStatistics statsWith({GoalProgress? goal, ReadingStats? reading}) =>

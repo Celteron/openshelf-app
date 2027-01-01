@@ -542,7 +542,10 @@ String _statusName(BuildContext context, BookStatus status) =>
 /// pace relative to an even distribution over the year (Phase 2, US-D).
 class GoalCard extends StatelessWidget {
   final GoalProgress? goal;
-  const GoalCard({super.key, required this.goal});
+
+  /// The year the card edits; by default the one the statistics show.
+  final int? year;
+  const GoalCard({super.key, required this.goal, this.year});
 
   @override
   Widget build(BuildContext context) {
@@ -550,7 +553,7 @@ class GoalCard extends StatelessWidget {
     final cubit = context.read<StatisticsCubit>();
     final theme = Theme.of(context);
     final goal = this.goal;
-    final year = goal?.year ?? cubit.goalYear;
+    final year = goal?.year ?? this.year ?? cubit.goalYear;
 
     return Card(
       child: Padding(
@@ -573,13 +576,13 @@ class GoalCard extends StatelessWidget {
                     icon: const Icon(Icons.edit_outlined),
                     tooltip: l10n.editGoal,
                     onPressed: () =>
-                        _edit(context, goal.target, goal.targetPages),
+                        _edit(context, year, goal.target, goal.targetPages),
                   ),
                 if (goal != null)
                   IconButton(
                     icon: const Icon(Icons.close),
                     tooltip: l10n.clearGoal,
-                    onPressed: cubit.clearGoal,
+                    onPressed: () => cubit.clearGoal(year: year),
                   ),
               ],
             ),
@@ -588,7 +591,7 @@ class GoalCard extends StatelessWidget {
               Text(l10n.noGoalYet(year)),
               const SizedBox(height: 8),
               FilledButton.tonal(
-                onPressed: () => _edit(context, null, null),
+                onPressed: () => _edit(context, year, null, null),
                 child: Text(l10n.setGoal),
               ),
             ] else ...[
@@ -645,6 +648,7 @@ class GoalCard extends StatelessWidget {
 
   Future<void> _edit(
     BuildContext context,
+    int year,
     int? currentBooks,
     int? currentPages,
   ) async {
@@ -655,7 +659,7 @@ class GoalCard extends StatelessWidget {
           _GoalDialog(initialBooks: currentBooks, initialPages: currentPages),
     );
     if (target != null) {
-      await cubit.setGoal(target.books, targetPages: target.pages);
+      await cubit.setGoal(target.books, targetPages: target.pages, year: year);
     }
   }
 }
@@ -855,6 +859,9 @@ class _MonthlyBarChart extends StatelessWidget {
                 child: SizedBox(
                   height: 160,
                   child: BarChart(
+                    // fl_chart crashes animating to another number of bars,
+                    // e.g. from the months so far to a full year.
+                    key: ValueKey(values.length),
                     BarChartData(
                       maxY: (max == 0 ? 1 : max * 1.15).toDouble(),
                       gridData: const FlGridData(show: false),
