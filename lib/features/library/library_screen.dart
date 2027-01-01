@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:openreads/data/database/app_database.dart';
 import 'package:openreads/domain/models/app_preferences.dart';
 import 'package:openreads/domain/models/enums.dart';
+import 'package:openreads/domain/models/location_path.dart';
 import 'package:openreads/domain/models/library_sort.dart';
 import 'package:openreads/domain/models/tag_with_count.dart';
 import 'package:openreads/domain/repositories/location_repository.dart';
@@ -30,10 +31,11 @@ class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key, this.onScan});
 
   @override
-  State<LibraryScreen> createState() => _LibraryScreenState();
+  State<LibraryScreen> createState() => LibraryScreenState();
 }
 
-class _LibraryScreenState extends State<LibraryScreen> {
+/// Public for the app shell: back first ends a running selection.
+class LibraryScreenState extends State<LibraryScreen> {
   final _searchController = TextEditingController();
   final Set<int> _selectedIds = {};
   int? _selectedBookId;
@@ -59,6 +61,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   void _clearSelection() => setState(_selectedIds.clear);
+
+  /// Ends the selection; returns whether there was one.
+  bool endSelection() {
+    final had = _selectionMode;
+    if (had) _clearSelection();
+    return had;
+  }
 
   /// Selects every book the list currently shows (respecting search/filters).
   void _selectAll() {
@@ -88,7 +97,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget _buildScaffold(BuildContext context, AppLocalizations l10n) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: Text(
+          _selectionMode
+              ? l10n.selectedCount(_selectedIds.length)
+              : l10n.appTitle,
+        ),
         leading: _selectionMode
             ? IconButton(
                 icon: const Icon(Icons.close),
@@ -103,24 +116,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
               icon: const Icon(Icons.select_all),
               tooltip: l10n.selectAll,
               onPressed: _selectAll,
+            )
+          else ...[
+            const _ViewToggle(),
+            const _SortMenu(),
+            IconButton(
+              key: const ValueKey('open-shopping-list'),
+              icon: const Icon(Icons.shopping_cart_outlined),
+              tooltip: l10n.shoppingTitle,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ShoppingListScreen()),
+              ),
             ),
-          const _ViewToggle(),
-          const _SortMenu(),
-          IconButton(
-            key: const ValueKey('open-shopping-list'),
-            icon: const Icon(Icons.shopping_cart_outlined),
-            tooltip: l10n.shoppingTitle,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ShoppingListScreen()),
+            IconButton(
+              icon: const Icon(Icons.settings),
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+              tooltip: l10n.settingsTitle,
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-            tooltip: l10n.settingsTitle,
-          ),
+          ],
         ],
       ),
       body: LayoutBuilder(
@@ -141,12 +156,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 const VerticalDivider(width: 1),
                 Expanded(
                   child: _selectedBookId == null
-                      ? Center(child: Text(l10n.noBooksYet))
-                      : BookDetailScreen(
-                          key: ValueKey(_selectedBookId),
-                          bookId: _selectedBookId!,
-                          onDeleted: () =>
-                              setState(() => _selectedBookId = null),
+                      ? Center(child: Text(l10n.selectBookHint))
+                      : BlocSelector<LibraryCubit, LibraryState, Book?>(
+                          selector: (state) => switch (state) {
+                            LibraryLoaded(:final books) =>
+                              books
+                                  .where((b) => b.id == _selectedBookId)
+                                  .firstOrNull,
+                            _ => null,
+                          },
+                          builder: (context, listed) => BookDetailScreen(
+                            key: ValueKey(_selectedBookId),
+                            bookId: _selectedBookId!,
+                            listed: listed,
+                            onDeleted: () =>
+                                setState(() => _selectedBookId = null),
+                          ),
                         ),
                 ),
               ],
@@ -164,8 +189,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
             ),
       bottomNavigationBar: _selectionMode
           ? _SelectionBar(
-              count: _selectedIds.length,
-              onClear: _clearSelection,
               onAssign: _assignLocations,
               onSetFormat: _setFormat,
               onSetAuthor: _setAuthor,
@@ -393,6 +416,20 @@ class _ListPane extends StatelessWidget {
             decoration: InputDecoration(
               hintText: l10n.searchHint,
               prefixIcon: const Icon(Icons.search),
+              suffixIcon: ValueListenableBuilder(
+                valueListenable: searchController,
+                builder: (context, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        key: const ValueKey('clear-search'),
+                        icon: const Icon(Icons.clear),
+                        tooltip: l10n.clearSearch,
+                        onPressed: () {
+                          searchController.clear();
+                          onSearch('');
+                        },
+                      ),
+              ),
             ),
             onChanged: onSearch,
           ),
@@ -407,7 +444,26 @@ class _ListPane extends StatelessWidget {
               }
               if (state is LibraryLoaded) {
                 if (state.books.isEmpty) {
-                  return Center(child: Text(l10n.noBooksYet));
+                  if (!state.hasActiveFilters) {
+                    return Center(child: Text(l10n.noBooksYet));
+                  }
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.olNoResults),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          key: const ValueKey('reset-filters'),
+                          onPressed: () {
+                            searchController.clear();
+                            context.read<LibraryCubit>().clearFilters();
+                          },
+                          child: Text(l10n.clearFilters),
+                        ),
+                      ],
+                    ),
+                  );
                 }
                 return BlocBuilder<SettingsCubit, SettingsState>(
                   buildWhen: (a, b) =>
@@ -539,16 +595,12 @@ class _SortMenu extends StatelessWidget {
 }
 
 class _SelectionBar extends StatelessWidget {
-  final int count;
-  final VoidCallback onClear;
   final VoidCallback onAssign;
   final VoidCallback onSetFormat;
   final VoidCallback onSetAuthor;
   final VoidCallback onDelete;
 
   const _SelectionBar({
-    required this.count,
-    required this.onClear,
     required this.onAssign,
     required this.onSetFormat,
     required this.onSetAuthor,
@@ -564,8 +616,8 @@ class _SelectionBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Expanded(child: Text(l10n.selectedCount(count))),
               IconButton(
                 key: const ValueKey('bulk-location'),
                 icon: const Icon(Icons.shelves),
@@ -590,7 +642,6 @@ class _SelectionBar extends StatelessWidget {
                 tooltip: l10n.moveToTrash,
                 onPressed: onDelete,
               ),
-              TextButton(onPressed: onClear, child: Text(l10n.cancel)),
             ],
           ),
         ),
@@ -732,8 +783,8 @@ class _ExpandButton extends StatelessWidget {
   }
 }
 
-/// App-bar button switching between the list and the grid layout. The two
-/// compact/detailed variants are chosen in the settings.
+/// App-bar button switching between the list and the grid layout, each in the
+/// variant (compact, detailed) chosen in the settings.
 class _ViewToggle extends StatelessWidget {
   const _ViewToggle();
 
@@ -748,9 +799,7 @@ class _ViewToggle extends StatelessWidget {
           key: const ValueKey('view-toggle'),
           icon: Icon(isGrid ? Icons.view_list : Icons.grid_view),
           tooltip: isGrid ? l10n.showAsList : l10n.showAsGrid,
-          onPressed: () => context.read<SettingsCubit>().setDisplayType(
-            isGrid ? LibraryDisplayType.list : LibraryDisplayType.grid,
-          ),
+          onPressed: context.read<SettingsCubit>().toggleGrid,
         );
       },
     );
@@ -786,20 +835,20 @@ class _LocationPickerSheet extends StatelessWidget {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final locations = snapshot.data!;
+                final locations = locationPaths(snapshot.data!);
                 return ListView(
                   shrinkWrap: true,
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.clear),
-                      title: Text(l10n.cancel),
+                      leading: const Icon(Icons.location_off_outlined),
+                      title: Text(l10n.noLocation),
                       onTap: () =>
                           Navigator.pop(context, const _LocationChoice(null)),
                     ),
                     for (final location in locations)
                       ListTile(
                         leading: const Icon(Icons.shelves),
-                        title: Text(location.name),
+                        title: Text(location.label),
                         onTap: () => Navigator.pop(
                           context,
                           _LocationChoice(location.id),
@@ -837,6 +886,19 @@ class _StatusFilterBar extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
+              // The active chip may be scrolled out of sight.
+              if (state is LibraryLoaded && state.hasChipFilters)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ActionChip(
+                    key: const ValueKey('clear-chip-filters'),
+                    avatar: const Icon(Icons.filter_alt_off, size: 16),
+                    label: Text(l10n.clearFilters),
+                    onPressed: () => context.read<LibraryCubit>().clearFilters(
+                      keepSearch: true,
+                    ),
+                  ),
+                ),
               if (onlyIds != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
